@@ -1,9 +1,10 @@
 ```tsx
 import React from 'react';
-import {useCurrentFrame, useVideoConfig, interpolate, Easing, spring, AbsoluteFill} from 'remotion';
+
+import { useCurrentFrame, useVideoConfig, interpolate, Easing, spring, AbsoluteFill } from 'remotion';
 
 export const compositionConfig = {
-  id: 'Scene01MoneyJourney',
+  id: 'Scene01TwoThingsTaught',
   durationInSeconds: 30,
   fps: 30,
   width: 1920,
@@ -15,453 +16,520 @@ const seededRandom = (seed: number): number => {
   return x - Math.floor(x);
 };
 
-const Scene01MoneyJourney: React.FC = () => {
+const Scene01TwoThingsTaught: React.FC = () => {
   const frame = useCurrentFrame();
-  const {fps, durationInFrames} = useVideoConfig();
+  const { fps, durationInFrames } = useVideoConfig();
 
-  const sp = (delay: number, config?: any) =>
-    spring({frame: Math.max(0, frame - delay), fps, config: {damping: 12, mass: 0.4, stiffness: 120, ...config}});
+  const sp = (delay: number, config?: object) =>
+    spring({ frame: Math.max(0, frame - delay), fps, config: { damping: 12, mass: 0.4, stiffness: 120, ...config } });
 
-  const exitOp = interpolate(frame, [durationInFrames - 15, durationInFrames], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const camScale = interpolate(frame, [0, durationInFrames], [1.02, 1.09], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const camX = interpolate(frame, [0, durationInFrames], [0, -35], {easing: Easing.out(Easing.cubic), extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const coinX = interpolate(frame, [120, 320, 520, 760], [340, 720, 1080, 1460], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const coinY = interpolate(frame, [120, 320, 520, 760], [575, 480, 560, 470], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const exitOp = interpolate(frame, [durationInFrames - 15, durationInFrames], [1, 0], {
+    extrapolateLeft: 'clamp', extrapolateRight: 'clamp',
+  });
+
+  // Camera: slow push-in
+  const camZoom = interpolate(frame, [0, durationInFrames], [1, 1.07], { easing: Easing.inOut(Easing.ease) });
+
+  // Impact shake when third card slams
+  const slamFrame = 340;
+  const shake = frame >= slamFrame && frame < slamFrame + 12
+    ? Math.sin((frame - slamFrame) * 2.2) * (12 - (frame - slamFrame))
+    : 0;
+
+  const titleIn = sp(10);
+  const card1In = sp(120);
+  const card2In = sp(170);
+  const card3In = sp(slamFrame, { damping: 9, stiffness: 180 });
+  const bottomIn = sp(560);
+
+  const wobble = (speed: number, amp: number, offset = 0) => Math.sin(frame * speed + offset) * amp;
 
   return (
-    <AbsoluteFill style={{backgroundColor: '#853953', overflow: 'hidden', opacity: exitOp, color: '#F4F2F2', fontFamily: 'Inter, Poppins, sans-serif'}}>
-      {/* Gradient + Shape Layers + Texture + Particles + Content + Character + Vignette + Watermark */}
-      <div style={{position: 'absolute', inset: -120, background: 'radial-gradient(circle at 12% 20%, rgba(244,242,242,0.16) 0%, transparent 28%), radial-gradient(circle at 82% 18%, rgba(216,151,177,0.30) 0%, transparent 34%), radial-gradient(circle at 50% 82%, rgba(94,33,57,0.70) 0%, transparent 48%), linear-gradient(135deg, #853953 0%, #6d2843 50%, #a14b6d 100%)'}} />
-      <div style={{position: 'absolute', inset: 0, backgroundImage: 'linear-gradient(rgba(244,242,242,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(244,242,242,0.05) 1px, transparent 1px)', backgroundSize: '80px 80px', opacity: 0.35}} />
-      {Array.from({length: 8}).map((_, i) => {
-        const size = 220 + seededRandom(i + 4) * 480;
-        const left = seededRandom(i + 20) * 1920;
-        const top = seededRandom(i + 40) * 1080;
-        const rot = seededRandom(i + 90) * 80 + frame * 0.01 * (i % 2 === 0 ? 1 : -1);
-        const scale = 1 + Math.sin(frame * 0.018 + i) * 0.04;
+    <AbsoluteFill style={{ backgroundColor: '#3F7D58', overflow: 'hidden', opacity: exitOp }}>
+      {/* Gradient + Shape Layers + Texture + Particles + Content + Vignette + Watermark */}
+
+      {/* Dynamic gradient background */}
+      <AbsoluteFill style={{ background: 'radial-gradient(circle at 30% 20%, #4A8E66 0%, #3F7D58 45%, #2C5940 100%)' }} />
+
+      {/* Punk collage halftone dot texture */}
+      <AbsoluteFill style={{
+        backgroundImage: 'radial-gradient(#000000 1.6px, transparent 1.6px)',
+        backgroundSize: '34px 34px',
+        opacity: 0.07,
+        transform: `translateY(${(frame * 0.25) % 34}px)`,
+      }} />
+
+      {/* Animated shape layers - drifting collage blocks */}
+      <div style={{
+        position: 'absolute', width: 620, height: 620, borderRadius: '50%',
+        border: '3px dashed #F4F2F2', opacity: 0.06,
+        left: -180, top: -160,
+        transform: `rotate(${frame * 0.08}deg) scale(${1 + Math.sin(frame * 0.02) * 0.04})`,
+      }} />
+      <div style={{
+        position: 'absolute', width: 480, height: 480, backgroundColor: '#EF9651', opacity: 0.05,
+        right: -140, bottom: -180,
+        transform: `rotate(${12 + wobble(0.015, 4)}deg)`,
+      }} />
+
+      {/* Floating particles */}
+      {Array.from({ length: 14 }).map((_, i) => {
+        const x = seededRandom(i + 1) * 1920;
+        const y = (seededRandom(i + 40) * 1080 + frame * (0.3 + seededRandom(i) * 0.5)) % 1080;
         return (
-          <div
-            key={i}
-            style={{
-              position: 'absolute',
-              left,
-              top,
-              width: size,
-              height: i % 3 === 0 ? size : size * 0.72,
-              borderRadius: i % 2 === 0 ? size : 42,
-              border: '1px solid rgba(244,242,242,0.08)',
-              background: i % 2 === 0 ? 'rgba(244,242,242,0.03)' : 'rgba(216,151,177,0.05)',
-              transform: `translate(-50%, -50%) rotate(${rot}deg) scale(${scale})`,
-            }}
-          />
+          <div key={i} style={{
+            position: 'absolute', left: x, top: 1080 - y,
+            width: 5 + seededRandom(i + 7) * 6, height: 5 + seededRandom(i + 7) * 6,
+            backgroundColor: i % 3 === 0 ? '#EF9651' : '#F4F2F2',
+            opacity: 0.14, borderRadius: 2,
+            transform: `rotate(${frame * 0.6 + i * 30}deg)`,
+          }} />
         );
       })}
-      {Array.from({length: 26}).map((_, i) => (
-        <div
-          key={i}
-          style={{
-            position: 'absolute',
-            left: `${seededRandom(i + 100) * 100}%`,
-            top: `${seededRandom(i + 300) * 100}%`,
-            width: 4 + seededRandom(i + 500) * 10,
-            height: 4 + seededRandom(i + 500) * 10,
-            borderRadius: '50%',
-            background: i % 3 === 0 ? '#F4F2F2' : '#D897B1',
-            opacity: 0.22,
-            transform: `translateY(${Math.sin(frame * 0.03 + i) * 18}px)`,
-          }}
-        />
-      ))}
 
-      <div style={{position: 'absolute', inset: 0, transform: `translateX(${camX}px) scale(${camScale})`}}>
-        <div style={{position: 'absolute', top: 68, left: 86, transform: `rotate(${interpolate(frame, [0, 40], [-7, -2], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})}deg) scale(${sp(0)})`, background: '#F4F2F2', color: '#000000', padding: '16px 28px', fontFamily: 'Yantra One, Noto Sans Devanagari, sans-serif', fontSize: 38, fontWeight: 700, letterSpacing: 1.5, boxShadow: '0 20px 60px rgba(0,0,0,0.28)'}}>
-          PAISA KA SAFAR?
+      {/* Main content with camera zoom + shake */}
+      <AbsoluteFill style={{
+        justifyContent: 'center', alignItems: 'center',
+        transform: `scale(${camZoom}) translateX(${shake}px)`,
+      }}>
+        {/* Headline - typographic hero */}
+        <div style={{
+          opacity: titleIn, transform: `translateY(${(1 - titleIn) * -60}px)`,
+          fontFamily: "'Yantra One', 'Noto Sans Devanagari', sans-serif",
+          fontSize: 100, color: '#F4F2F2', textAlign: 'center', lineHeight: 1.05,
+          textShadow: '5px 5px 0 #000000',
+        }}>
+          घर में सिर्फ <span style={{ color: '#EF9651' }}>दो चीज़ें</span> सिखाई जाती हैं
         </div>
 
-        <div style={{position: 'absolute', left: 110, top: 210, width: 1220, height: 520, border: '2px solid rgba(244,242,242,0.18)', background: 'rgba(0,0,0,0.12)', boxShadow: '0 40px 120px rgba(0,0,0,0.24)', transform: `rotate(${interpolate(frame, [0, 50], [3, 0.8], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})}deg) scale(${sp(10)})`}}>
-          <svg width="1220" height="520" style={{position: 'absolute', inset: 0}}>
-            <path d="M250 260 C380 200, 500 210, 610 240" stroke="#F4F2F2" strokeWidth="8" fill="none" strokeDasharray="18 16" opacity="0.8" />
-            <path d="M640 240 C760 220, 880 250, 995 255" stroke="#F4F2F2" strokeWidth="8" fill="none" strokeDasharray="18 16" opacity="0.8" />
-            <path d="M1030 255 C1110 255, 1140 255, 1170 255" stroke="#F4F2F2" strokeWidth="8" fill="none" strokeDasharray="18 16" opacity="0.8" />
-          </svg>
-
-          <div style={{position: 'absolute', left: 70, top: 160, width: 190, height: 190, background: '#F4F2F2', color: '#000', border: '4px solid #000', boxShadow: '16px 16px 0 #000', display: 'flex', alignItems: 'center', justifyContent: 'center', transform: `scale(${sp(20)}) translateY(${Math.sin(frame * 0.04) * 6}px)`}}>
-            <svg width="110" height="80" viewBox="0 0 110 80">
-              <rect x="6" y="16" width="88" height="48" rx="8" fill="#B56284" stroke="#000" strokeWidth="4" />
-              <rect x="64" y="28" width="36" height="24" rx="8" fill="#D897B1" stroke="#000" strokeWidth="4" />
-              <circle cx="84" cy="40" r="4" fill="#000" />
-            </svg>
-          </div>
-
-          <div style={{position: 'absolute', left: 375, top: 130, width: 210, height: 250, background: '#F4F2F2', color: '#000', border: '4px solid #000', boxShadow: '16px 16px 0 #000', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', transform: `scale(${sp(40)}) rotate(-3deg)`}}>
-            <svg width="86" height="146" viewBox="0 0 86 146">
-              <rect x="8" y="8" width="70" height="130" rx="16" fill="#853953" stroke="#000" strokeWidth="4" />
-              <rect x="22" y="26" width="42" height="64" rx="10" fill="#F4F2F2" />
-              <circle cx="43" cy="112" r="8" fill="#D897B1" stroke="#000" strokeWidth="3" />
-            </svg>
-            <div style={{fontSize: 26, fontWeight: 800, letterSpacing: 2}}>APP</div>
-          </div>
-
-          <div style={{position: 'absolute', left: 700, top: 135, width: 240, height: 240, background: '#F4F2F2', color: '#000', border: '4px solid #000', boxShadow: '16px 16px 0 #000', display: 'flex', alignItems: 'center', justifyContent: 'center', transform: `scale(${sp(60)}) rotate(2deg)`}}>
-            <svg width="150" height="120" viewBox="0 0 150 120">
-              <rect x="14" y="18" width="122" height="16" fill="#000" />
-              <rect x="24" y="34" width="18" height="54" fill="#B56284" stroke="#000" strokeWidth="3" />
-              <rect x="54" y="34" width="18" height="54" fill="#B56284" stroke="#000" strokeWidth="3" />
-              <rect x="84" y="34" width="18" height="54" fill="#B56284" stroke="#000" strokeWidth="3" />
-              <rect x="114" y="34" width="18" height="54" fill="#B56284" stroke="#000" strokeWidth="3" />
-              <rect x="18" y="88" width="114" height="16" fill="#000" />
-            </svg>
-          </div>
-
-          <div style={{position: 'absolute', left: 1025, top: 150, width: 150, height: 210, background: '#000', color: '#F4F2F2', border: '4px solid #F4F2F2', boxShadow: '16px 16px 0 rgba(244,242,242,0.22)', display: 'flex', alignItems: 'center', justifyContent: 'center', transform: `scale(${sp(80)}) rotate(-2deg)`}}>
-            <svg width="90" height="130" viewBox="0 0 90 130">
-              <path d="M14 22 H76 V108 H14 Z" fill="#B56284" stroke="#F4F2F2" strokeWidth="4" />
-              <path d="M14 42 H76" stroke="#F4F2F2" strokeWidth="4" />
-              <circle cx="45" cy="75" r="15" fill="#F4F2F2" />
-            </svg>
-          </div>
-
-          <div style={{position: 'absolute', left: coinX, top: coinY, width: 68, height: 68, borderRadius: '50%', background: '#F4F2F2', border: '4px solid #000', color: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 30, fontWeight: 900, boxShadow: '0 10px 30px rgba(0,0,0,0.3)'}}>
-            ₹
-          </div>
-
-          <div style={{position: 'absolute', left: 60, bottom: 38, display: 'flex', gap: 24}}>
-            {['कहाँ जाता है?', 'किसकी जेब में?', 'तुम्हारा पैसा काम किसके लिए करता है?'].map((t, i) => (
-              <div key={t} style={{background: i === 1 ? '#000' : '#F4F2F2', color: i === 1 ? '#F4F2F2' : '#000', border: `3px solid ${i === 1 ? '#F4F2F2' : '#000'}`, padding: '14px 24px', fontSize: 30, fontWeight: 800, transform: `rotate(${i === 1 ? -2 : i === 2 ? 2 : -1}deg) scale(${sp(100 + i * 15)})`}}>
-                {t}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div style={{position: 'absolute', right: 110, top: 174, width: 430, height: 590, background: '#000', border: '4px solid #F4F2F2', boxShadow: '0 35px 100px rgba(0,0,0,0.35)', transform: `rotate(-2deg) scale(${sp(35)})`}}>
-          <div style={{position: 'absolute', top: 30, left: 28, fontSize: 26, letterSpacing: 2, fontWeight: 800, color: '#D897B1'}}>MARCH 2020</div>
-          <div style={{position: 'absolute', top: 88, left: 28, fontFamily: 'Yantra One, Noto Sans Devanagari, sans-serif', fontSize: 92, lineHeight: 0.95, fontWeight: 900}}>NIFTY</div>
-          <div style={{position: 'absolute', top: 200, left: 30, fontSize: 100, fontWeight: 900, color: '#F4F2F2'}}>12000</div>
-          <div style={{position: 'absolute', top: 315, left: 170, width: 8, height: 130, background: '#F4F2F2'}} />
-          <div style={{position: 'absolute', top: 430, left: 30, fontSize: 104, fontWeight: 900, color: '#D897B1'}}>7600</div>
-          <div style={{position: 'absolute', left: 182, top: 408, width: 0, height: 0, borderLeft: '22px solid transparent', borderRight: '22px solid transparent', borderTop: '38px solid #F4F2F2'}} />
-          <div style={{position: 'absolute', bottom: 34, left: 28, background: '#F4F2F2', color: '#000', fontSize: 42, fontWeight: 900, padding: '10px 18px'}}>37.5% DOWN</div>
-        </div>
-      </div>
-
-      <div style={{position: 'absolute', inset: 0, boxShadow: 'inset 0 0 220px rgba(0,0,0,0.42)', pointerEvents: 'none'}} />
-      <div style={{position: 'absolute', bottom: 30, right: 45, fontFamily: 'Inter, sans-serif', fontSize: 22, fontWeight: 600, color: '#F4F2F2', opacity: interpolate(frame, [0, durationInFrames], [0.48, 0.3])}}>ProBuffet HQ</div>
-    </AbsoluteFill>
-  );
-};
-
-export default Scene01MoneyJourney;
-```
-
-```tsx
-import React from 'react';
-import {useCurrentFrame, useVideoConfig, interpolate, Easing, spring, AbsoluteFill} from 'remotion';
-
-export const compositionConfig = {
-  id: 'Scene02PanicHeadlines',
-  durationInSeconds: 30,
-  fps: 30,
-  width: 1920,
-  height: 1080,
-};
-
-const seededRandom = (seed: number): number => {
-  const x = Math.sin(seed * 9999) * 10000;
-  return x - Math.floor(x);
-};
-
-const Scene02PanicHeadlines: React.FC = () => {
-  const frame = useCurrentFrame();
-  const {fps, durationInFrames} = useVideoConfig();
-
-  const sp = (delay: number, config?: any) =>
-    spring({frame: Math.max(0, frame - delay), fps, config: {damping: 12, mass: 0.45, stiffness: 120, ...config}});
-
-  const exitOp = interpolate(frame, [durationInFrames - 15, durationInFrames], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const camY = interpolate(frame, [0, durationInFrames], [0, -25], {easing: Easing.out(Easing.cubic), extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const shout = Math.sin(frame * 0.35) * 6;
-
-  return (
-    <AbsoluteFill style={{backgroundColor: '#853953', overflow: 'hidden', opacity: exitOp, color: '#F4F2F2', fontFamily: 'Inter, Poppins, sans-serif'}}>
-      {/* Gradient + Shape Layers + Texture + Particles + Content + Character + Vignette + Watermark */}
-      <div style={{position: 'absolute', inset: -140, background: 'radial-gradient(circle at 18% 14%, rgba(244,242,242,0.18), transparent 25%), radial-gradient(circle at 80% 26%, rgba(216,151,177,0.30), transparent 30%), linear-gradient(140deg, #853953 0%, #5c2037 55%, #9f4b6c 100%)'}} />
-      <div style={{position: 'absolute', inset: 0, backgroundImage: 'linear-gradient(transparent 0 94%, rgba(244,242,242,0.06) 94% 100%), linear-gradient(90deg, transparent 0 94%, rgba(244,242,242,0.06) 94% 100%)', backgroundSize: '60px 60px', opacity: 0.18}} />
-      {Array.from({length: 30}).map((_, i) => (
-        <div key={i} style={{position: 'absolute', left: `${seededRandom(i + 1) * 100}%`, top: `${seededRandom(i + 80) * 100}%`, width: 3 + seededRandom(i + 240) * 8, height: 3 + seededRandom(i + 240) * 8, borderRadius: '50%', background: '#F4F2F2', opacity: 0.16, transform: `translateY(${Math.sin(frame * 0.04 + i) * 22}px)`}} />
-      ))}
-
-      <div style={{position: 'absolute', inset: 0, transform: `translateY(${camY}px)`}}>
-        <div style={{position: 'absolute', top: 74, left: 80, display: 'flex', gap: 18}}>
-          {['मंदी', 'SELL', 'LOCKDOWN'].map((t, i) => (
-            <div key={t} style={{background: i === 1 ? '#000' : '#F4F2F2', color: i === 1 ? '#F4F2F2' : '#000', border: `3px solid ${i === 1 ? '#F4F2F2' : '#000'}`, padding: '12px 22px', fontSize: 34, fontWeight: 900, letterSpacing: 1.5, transform: `rotate(${i - 1}deg) scale(${sp(i * 8)}) translateY(${Math.sin(frame * 0.05 + i) * 3}px)`}}>
-              {t}
-            </div>
-          ))}
-        </div>
-
-        <div style={{position: 'absolute', left: 80, top: 188, width: 560, height: 620, background: '#F4F2F2', color: '#000', border: '4px solid #000', boxShadow: '18px 18px 0 #000', transform: `rotate(-2deg) scale(${sp(18)})`}}>
-          <div style={{padding: '28px 32px 18px', borderBottom: '4px solid #000', fontFamily: 'Yantra One, Noto Sans Devanagari, sans-serif', fontSize: 62, fontWeight: 900, lineHeight: 0.95}}>अखबार चीख रहे थे</div>
-          <div style={{padding: '18px 32px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18}}>
-            {['MARKET FEAR', 'MARCH CRASH', 'LOCKDOWN', 'SAVE CASH'].map((h, i) => (
-              <div key={h} style={{height: 160, border: '3px solid #000', padding: 14, background: i % 2 ? '#F0C9D8' : '#fff', transform: `rotate(${i % 2 ? 2 : -2}deg)`}}>
-                <div style={{fontSize: 22, letterSpacing: 2, fontWeight: 900}}>{h}</div>
-                <div style={{height: 2, background: '#000', margin: '12px 0'}} />
-                {Array.from({length: 5}).map((__, r) => <div key={r} style={{height: 10, background: 'rgba(0,0,0,0.15)', marginBottom: 10, width: `${90 - r * 7}%`}} />)}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div style={{position: 'absolute', left: 705, top: 205, width: 560, height: 420, background: '#000', border: '4px solid #F4F2F2', boxShadow: '0 30px 90px rgba(0,0,0,0.32)', transform: `rotate(1deg) scale(${sp(35)})`}}>
-          <div style={{position: 'absolute', inset: 20, border: '2px solid rgba(244,242,242,0.25)', background: 'linear-gradient(180deg, rgba(244,242,242,0.06), rgba(244,242,242,0.02))'}} />
-          <div style={{position: 'absolute', top: 26, left: 34, fontSize: 24, fontWeight: 800, letterSpacing: 2}}>LIVE PANEL</div>
-          <div style={{position: 'absolute', top: 90, left: 34, right: 34, height: 170, display: 'flex', gap: 14}}>
-            {['ANALYST A', 'ANALYST B', 'ANALYST C'].map((p, i) => (
-              <div key={p} style={{flex: 1, background: '#F4F2F2', color: '#000', border: '3px solid #000', padding: 12, transform: `translateY(${Math.sin(frame * 0.12 + i) * 10}px)`}}>
-                <div style={{width: 78, height: 78, borderRadius: '50%', background: '#B56284', border: '3px solid #000', marginBottom: 10}} />
-                <div style={{fontSize: 18, fontWeight: 800}}>{p}</div>
-                <div style={{fontSize: 16, marginTop: 8, fontWeight: 700}}>SELL NOW</div>
-              </div>
-            ))}
-          </div>
-          <div style={{position: 'absolute', bottom: 42, left: 40, right: 40, background: '#F4F2F2', color: '#000', fontFamily: 'Yantra One, Noto Sans Devanagari, sans-serif', fontSize: 54, fontWeight: 900, textAlign: 'center', padding: '18px 16px', transform: `scale(${1 + shout / 200})`}}>
-            सब बिकवाली करो
-          </div>
-        </div>
-
-        <div style={{position: 'absolute', right: 100, top: 160, width: 480, height: 660, transform: `scale(${sp(52)})`}}>
-          <div style={{position: 'absolute', bottom: 0, left: 0, right: 0, height: 360, background: 'linear-gradient(180deg, rgba(0,0,0,0), rgba(0,0,0,0.22))'}} />
-          <div style={{position: 'absolute', left: 32, bottom: 140, width: 130, height: 260, background: '#F4F2F2', border: '4px solid #000'}} />
-          <div style={{position: 'absolute', left: 148, bottom: 140, width: 130, height: 340, background: '#F0C9D8', border: '4px solid #000'}} />
-          <div style={{position: 'absolute', left: 264, bottom: 140, width: 130, height: 285, background: '#F4F2F2', border: '4px solid #000'}} />
-          <div style={{position: 'absolute', left: 74, bottom: 360, width: 92, height: 92, borderRadius: '50%', background: '#000'}} />
-          <div style={{position: 'absolute', left: 300, bottom: 385, width: 64, height: 64, borderRadius: '50%', background: '#000'}} />
-          <div style={{position: 'absolute', left: 126, bottom: 74, width: 260, height: 130, background: '#F4F2F2', color: '#000', border: '4px solid #000', boxShadow: '14px 14px 0 #000', padding: 20, transform: 'rotate(-2deg)'}}>
-            <div style={{fontSize: 22, fontWeight: 900, letterSpacing: 2}}>DELHI</div>
-            <div style={{fontFamily: 'Yantra One, Noto Sans Devanagari, sans-serif', fontSize: 46, lineHeight: 0.95, fontWeight: 900}}>38 साल<br />मिडल क्लास</div>
-          </div>
-          <div style={{position: 'absolute', right: 10, bottom: 228, width: 185, height: 110, background: '#000', color: '#F4F2F2', border: '3px solid #F4F2F2', padding: 12, transform: 'rotate(4deg)'}}>
-            <div style={{fontSize: 18, letterSpacing: 2, fontWeight: 800}}>ID CARD</div>
-            <div style={{fontSize: 34, fontWeight: 900, marginTop: 8}}>TEACHER</div>
-            <div style={{fontSize: 18, marginTop: 4}}>सरकारी स्कूल</div>
-          </div>
-        </div>
-      </div>
-
-      <div style={{position: 'absolute', inset: 0, boxShadow: 'inset 0 0 220px rgba(0,0,0,0.42)', pointerEvents: 'none'}} />
-      <div style={{position: 'absolute', bottom: 30, right: 45, fontFamily: 'Inter, sans-serif', fontSize: 22, fontWeight: 600, color: '#F4F2F2', opacity: interpolate(frame, [0, durationInFrames], [0.48, 0.3])}}>ProBuffet HQ</div>
-    </AbsoluteFill>
-  );
-};
-
-export default Scene02PanicHeadlines;
-```
-
-```tsx
-import React from 'react';
-import {useCurrentFrame, useVideoConfig, interpolate, Easing, spring, AbsoluteFill} from 'remotion';
-
-export const compositionConfig = {
-  id: 'Scene03ProfitRush',
-  durationInSeconds: 30,
-  fps: 30,
-  width: 1920,
-  height: 1080,
-};
-
-const seededRandom = (seed: number): number => {
-  const x = Math.sin(seed * 9999) * 10000;
-  return x - Math.floor(x);
-};
-
-const Scene03ProfitRush: React.FC = () => {
-  const frame = useCurrentFrame();
-  const {fps, durationInFrames} = useVideoConfig();
-
-  const sp = (delay: number, config?: any) =>
-    spring({frame: Math.max(0, frame - delay), fps, config: {damping: 11, mass: 0.45, stiffness: 120, ...config}});
-
-  const exitOp = interpolate(frame, [durationInFrames - 15, durationInFrames], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const camScale = interpolate(frame, [0, durationInFrames], [1.01, 1.08], {easing: Easing.out(Easing.cubic), extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const barGrow = interpolate(frame, [150, 350], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-
-  return (
-    <AbsoluteFill style={{backgroundColor: '#853953', overflow: 'hidden', opacity: exitOp, color: '#F4F2F2', fontFamily: 'Inter, Poppins, sans-serif'}}>
-      {/* Gradient + Shape Layers + Texture + Particles + Content + Character + Vignette + Watermark */}
-      <div style={{position: 'absolute', inset: -100, background: 'radial-gradient(circle at 25% 18%, rgba(244,242,242,0.18), transparent 24%), radial-gradient(circle at 78% 72%, rgba(216,151,177,0.26), transparent 34%), linear-gradient(145deg, #853953 0%, #6b2741 50%, #ab5a79 100%)'}} />
-      <div style={{position: 'absolute', inset: 0, backgroundImage: 'linear-gradient(90deg, rgba(244,242,242,0.05) 1px, transparent 1px)', backgroundSize: '120px 100%', opacity: 0.2}} />
-      {Array.from({length: 22}).map((_, i) => (
-        <div key={i} style={{position: 'absolute', left: `${seededRandom(i + 20) * 100}%`, top: `${seededRandom(i + 140) * 100}%`, width: 10, height: 10, borderRadius: '50%', background: i % 2 ? '#F4F2F2' : '#D897B1', opacity: 0.14, transform: `translateY(${Math.sin(frame * 0.03 + i) * 16}px)`}} />
-      ))}
-
-      <div style={{position: 'absolute', inset: 0, transform: `scale(${camScale})`}}>
-        <div style={{position: 'absolute', top: 90, left: 96, background: '#000', color: '#F4F2F2', border: '3px solid #F4F2F2', padding: '14px 26px', fontSize: 30, fontWeight: 900, letterSpacing: 2, transform: `rotate(-3deg) scale(${sp(0)})`}}>EARLY PROFIT HIGH</div>
-
-        <div style={{position: 'absolute', left: 82, top: 206, width: 530, height: 560, background: '#F4F2F2', color: '#000', border: '4px solid #000', boxShadow: '18px 18px 0 #000', padding: 34, transform: `rotate(-1.5deg) scale(${sp(12)})`}}>
-          <div style={{fontFamily: 'Yantra One, Noto Sans Devanagari, sans-serif', fontSize: 56, lineHeight: 0.94, fontWeight: 900}}>2 महीने में</div>
-          <div style={{marginTop: 28, display: 'flex', alignItems: 'center', gap: 22}}>
-            <div style={{fontSize: 88, fontWeight: 900}}>50,000</div>
-            <div style={{fontSize: 72, fontWeight: 900}}>→</div>
-            <div style={{fontSize: 96, fontWeight: 900, color: '#853953'}}>62,000</div>
-          </div>
-          <div style={{position: 'absolute', left: 36, right: 36, bottom: 80, height: 200, borderLeft: '4px solid #000', borderBottom: '4px solid #000'}}>
-            <svg width="440" height="180" style={{position: 'absolute', left: 28, bottom: 10}}>
-              <path d="M0 146 C60 120, 110 130, 166 84 C230 40, 280 56, 438 10" stroke="#853953" strokeWidth="10" fill="none" />
-            </svg>
-            <div style={{position: 'absolute', left: 24, bottom: 22, width: 92, height: 70, background: '#B56284', transform: `scaleY(${0.52 + barGrow * 0.2})`, transformOrigin: 'bottom'}} />
-            <div style={{position: 'absolute', left: 138, bottom: 22, width: 92, height: 105, background: '#B56284', transform: `scaleY(${0.56 + barGrow * 0.25})`, transformOrigin: 'bottom'}} />
-            <div style={{position: 'absolute', left: 252, bottom: 22, width: 92, height: 138, background: '#B56284', transform: `scaleY(${0.6 + barGrow * 0.3})`, transformOrigin: 'bottom'}} />
-            <div style={{position: 'absolute', left: 366, bottom: 22, width: 92, height: 168, background: '#853953', transform: `scaleY(${0.65 + barGrow * 0.35})`, transformOrigin: 'bottom'}} />
-          </div>
-        </div>
-
-        <div style={{position: 'absolute', left: 690, top: 180, width: 460, height: 610, background: '#000', border: '4px solid #F4F2F2', boxShadow: '0 30px 90px rgba(0,0,0,0.32)', transform: `rotate(1.8deg) scale(${sp(28)})`}}>
-          <div style={{position: 'absolute', top: 24, left: 26, background: '#F4F2F2', color: '#000', padding: '10px 18px', fontSize: 26, fontWeight: 900}}>FD vs MARKET</div>
-          <div style={{position: 'absolute', left: 42, top: 108, width: 156, height: 340, background: '#F4F2F2', color: '#000', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', paddingBottom: 16}}>
-            <div style={{width: 86, height: 120, background: '#D897B1'}} />
-          </div>
-          <div style={{position: 'absolute', left: 250, top: 108, width: 156, height: 340, background: '#F4F2F2', color: '#000', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', paddingBottom: 16}}>
-            <div style={{width: 86, height: 220, background: '#853953', transform: `scaleY(${0.8 + barGrow * 0.2})`, transformOrigin: 'bottom'}} />
-          </div>
-          <div style={{position: 'absolute', left: 62, top: 466, fontSize: 32, fontWeight: 900}}>FD</div>
-          <div style={{position: 'absolute', left: 255, top: 466, fontSize: 32, fontWeight: 900}}>2 MONTHS</div>
-          <div style={{position: 'absolute', bottom: 50, left: 36, right: 36, fontFamily: 'Yantra One, Noto Sans Devanagari, sans-serif', fontSize: 44, lineHeight: 1, fontWeight: 900, textAlign: 'center'}}>साल भर में इतना नहीं मिलता</div>
-        </div>
-
-        <div style={{position: 'absolute', right: 90, top: 166, width: 620, height: 650, transform: `scale(${sp(44)})`}}>
-          <div style={{position: 'absolute', top: 80, left: 90, width: 370, height: 210, background: '#F4F2F2', color: '#000', border: '4px solid #000', boxShadow: '14px 14px 0 #000', padding: 26, transform: 'rotate(-2deg)'}}>
-            <div style={{fontSize: 24, fontWeight: 800, letterSpacing: 2}}>NEXT MOVE</div>
-            <div style={{fontSize: 92, fontWeight: 900, color: '#853953', marginTop: 8}}>₹1,00,000</div>
-          </div>
-          <svg width="620" height="650" style={{position: 'absolute', inset: 0}}>
-            <path d="M165 316 C250 348, 336 386, 424 462" stroke="#F4F2F2" strokeWidth="8" fill="none" strokeDasharray="14 12" />
-          </svg>
-          {Array.from({length: 4}).map((_, i) => (
-            <div key={i} style={{position: 'absolute', left: 245 + i * 42, top: 354 + i * 26, width: 110, height: 56, background: i % 2 ? '#D897B1' : '#F4F2F2', border: '3px solid #000', transform: `rotate(${i % 2 ? -8 : 8}deg) translateY(${Math.sin(frame * 0.07 + i) * 4}px)`}} />
-          ))}
-          <div style={{position: 'absolute', right: 40, bottom: 34, width: 320, height: 210, background: '#000', color: '#F4F2F2', border: '4px solid #F4F2F2', padding: 22, transform: 'rotate(3deg)'}}>
-            <div style={{width: 84, height: 84, borderRadius: 18, border: '3px solid #F4F2F2', display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
-              <svg width="46" height="56" viewBox="0 0 46 56">
-                <rect x="8" y="24" width="30" height="24" rx="4" fill="#D897B1" stroke="#F4F2F2" strokeWidth="3" />
-                <path d="M14 24 V16 C14 9 18 5 23 5 C28 5 32 9 32 16 V24" stroke="#F4F2F2" strokeWidth="3" fill="none" />
+        {/* Two collage cards */}
+        <div style={{ display: 'flex', gap: 70, marginTop: 70 }}>
+          {[
+            { label: 'अच्छे नंबर लाओ', prog: card1In, rot: -4, icon: 'medal' },
+            { label: 'अच्छी नौकरी पकड़ो', prog: card2In, rot: 3, icon: 'bag' },
+          ].map((c, idx) => (
+            <div key={idx} style={{
+              opacity: c.prog,
+              transform: `scale(${c.prog}) rotate(${c.rot + wobble(0.03, 1.2, idx)}deg)`,
+              backgroundColor: '#F4F2F2', padding: '38px 55px',
+              border: '4px solid #000000', boxShadow: '10px 10px 0 #000000',
+              display: 'flex', alignItems: 'center', gap: 26,
+            }}>
+              {/* SVG icon */}
+              <svg width="64" height="64" viewBox="0 0 64 64">
+                {c.icon === 'medal' ? (
+                  <g stroke="#000000" strokeWidth="4" fill="#EF9651">
+                    <circle cx="32" cy="40" r="16" />
+                    <path d="M22 26 L16 6 L30 6 Z" fill="#2C5940" />
+                    <path d="M42 26 L48 6 L34 6 Z" fill="#2C5940" />
+                  </g>
+                ) : (
+                  <g stroke="#000000" strokeWidth="4" fill="#EF9651">
+                    <rect x="8" y="22" width="48" height="34" rx="4" />
+                    <path d="M24 22 V14 H40 V22" fill="none" />
+                  </g>
+                )}
               </svg>
-            </div>
-            <div style={{marginTop: 18, fontFamily: 'Yantra One, Noto Sans Devanagari, sans-serif', fontSize: 42, lineHeight: 0.98, fontWeight: 900}}>किसी से बात नहीं की</div>
-          </div>
-        </div>
-      </div>
-
-      <div style={{position: 'absolute', inset: 0, boxShadow: 'inset 0 0 220px rgba(0,0,0,0.42)', pointerEvents: 'none'}} />
-      <div style={{position: 'absolute', bottom: 30, right: 45, fontFamily: 'Inter, sans-serif', fontSize: 22, fontWeight: 600, color: '#F4F2F2', opacity: interpolate(frame, [0, durationInFrames], [0.48, 0.3])}}>ProBuffet HQ</div>
-    </AbsoluteFill>
-  );
-};
-
-export default Scene03ProfitRush;
-```
-
-```tsx
-import React from 'react';
-import {useCurrentFrame, useVideoConfig, interpolate, Easing, spring, AbsoluteFill} from 'remotion';
-
-export const compositionConfig = {
-  id: 'Scene04CycleAndHost',
-  durationInSeconds: 30,
-  fps: 30,
-  width: 1920,
-  height: 1080,
-};
-
-const seededRandom = (seed: number): number => {
-  const x = Math.sin(seed * 9999) * 10000;
-  return x - Math.floor(x);
-};
-
-const Scene04CycleAndHost: React.FC = () => {
-  const frame = useCurrentFrame();
-  const {fps, durationInFrames} = useVideoConfig();
-
-  const sp = (delay: number, config?: any) =>
-    spring({frame: Math.max(0, frame - delay), fps, config: {damping: 12, mass: 0.42, stiffness: 120, ...config}});
-
-  const exitOp = interpolate(frame, [durationInFrames - 15, durationInFrames], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const orbit = frame * 0.28;
-
-  return (
-    <AbsoluteFill style={{backgroundColor: '#853953', overflow: 'hidden', opacity: exitOp, color: '#F4F2F2', fontFamily: 'Inter, Poppins, sans-serif'}}>
-      {/* Gradient + Shape Layers + Texture + Particles + Content + Character + Vignette + Watermark */}
-      <div style={{position: 'absolute', inset: -100, background: 'radial-gradient(circle at 24% 20%, rgba(244,242,242,0.16), transparent 24%), radial-gradient(circle at 74% 26%, rgba(216,151,177,0.28), transparent 28%), linear-gradient(135deg, #853953 0%, #5f2139 54%, #a65073 100%)'}} />
-      <div style={{position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(circle, rgba(244,242,242,0.06) 1px, transparent 1px)', backgroundSize: '32px 32px', opacity: 0.22}} />
-      {Array.from({length: 24}).map((_, i) => (
-        <div key={i} style={{position: 'absolute', left: `${seededRandom(i + 70) * 100}%`, top: `${seededRandom(i + 220) * 100}%`, width: 4 + seededRandom(i + 320) * 9, height: 4 + seededRandom(i + 320) * 9, borderRadius: '50%', background: '#F4F2F2', opacity: 0.15, transform: `translateY(${Math.sin(frame * 0.03 + i) * 18}px)`}} />
-      ))}
-
-      <div style={{position: 'absolute', left: 110, top: 92, background: '#F4F2F2', color: '#000', padding: '14px 24px', fontSize: 30, fontWeight: 900, letterSpacing: 1.5, transform: `rotate(-4deg) scale(${sp(0)})`}}>हर 10-15 साल में फिर वही</div>
-
-      <div style={{position: 'absolute', left: 80, top: 186, width: 860, height: 700, transform: `scale(${sp(15)})`}}>
-        <div style={{position: 'absolute', left: 140, top: 50, width: 470, height: 470, borderRadius: '50%', border: '5px solid rgba(244,242,242,0.8)', boxShadow: '0 0 0 30px rgba(244,242,242,0.05), inset 0 0 80px rgba(0,0,0,0.18)'}} />
-        <div style={{position: 'absolute', left: 366, top: 278, width: 18, height: 18, borderRadius: '50%', background: '#F4F2F2'}} />
-        {[
-          {y: '1992', a: orbit + 0},
-          {y: '2000', a: orbit + 90},
-          {y: '2008', a: orbit + 180},
-          {y: '2020', a: orbit + 270},
-        ].map((item, i) => {
-          const rad = (item.a * Math.PI) / 180;
-          const x = 375 + Math.cos(rad) * 220;
-          const y = 285 + Math.sin(rad) * 220;
-          return (
-            <div key={item.y} style={{position: 'absolute', left: x, top: y, width: 170, height: 94, background: i % 2 ? '#000' : '#F4F2F2', color: i % 2 ? '#F4F2F2' : '#000', border: `3px solid ${i % 2 ? '#F4F2F2' : '#000'}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 42, fontWeight: 900, transform: `translate(-50%, -50%) rotate(${i % 2 ? 8 : -8}deg)`}}>
-              {item.y}
-            </div>
-          );
-        })}
-        <div style={{position: 'absolute', left: 230, bottom: 84, background: '#000', border: '3px solid #F4F2F2', color: '#F4F2F2', padding: '12px 20px', fontFamily: 'Yantra One, Noto Sans Devanagari, sans-serif', fontSize: 44, fontWeight: 900}}>
-          लाखों लोगों की कहानी
-        </div>
-      </div>
-
-      <div style={{position: 'absolute', right: 80, top: 160, width: 850, height: 720, background: '#F4F2F2', color: '#000', border: '4px solid #000', boxShadow: '18px 18px 0 #000', transform: `rotate(1deg) scale(${sp(30)})`}}>
-        <div style={{position: 'absolute', inset: 24, border: '3px dashed rgba(0,0,0,0.22)'}} />
-        <div style={{position: 'absolute', top: 24, left: 28, background: '#000', color: '#F4F2F2', padding: '10px 18px', fontSize: 24, fontWeight: 900, letterSpacing: 2}}>KUNAL FILE</div>
-        <div style={{position: 'absolute', left: 34, top: 88, width: 240, height: 300, background: '#D897B1', border: '3px solid #000', transform: 'rotate(-2deg)'}}>
-          <div style={{position: 'absolute', left: 46, top: 52, width: 150, height: 150, borderRadius: '50%', background: '#000'}} />
-          <div style={{position: 'absolute', left: 28, bottom: 34, fontSize: 52, fontWeight: 900}}>KUNAL</div>
-        </div>
-        <div style={{position: 'absolute', left: 310, top: 104, width: 490, display: 'flex', flexDirection: 'column', gap: 18}}>
-          {['जो सिस्टम तुमसे छुपाता है', 'वो मैं सामने रखता हूँ', 'सुनो ध्यान से'].map((t, i) => (
-            <div key={t} style={{background: i === 1 ? '#000' : '#fff', color: i === 1 ? '#F4F2F2' : '#000', border: `3px solid ${i === 1 ? '#F4F2F2' : '#000'}`, padding: '18px 20px', fontFamily: 'Yantra One, Noto Sans Devanagari, sans-serif', fontSize: i === 2 ? 48 : 54, lineHeight: 0.98, fontWeight: 900, transform: `rotate(${i === 1 ? -2 : 1}deg) scale(${sp(45 + i * 12)})`}}>
-              {t}
+              <span style={{
+                fontFamily: "'Noto Sans Devanagari', sans-serif", fontWeight: 800,
+                fontSize: 46, color: '#000000',
+              }}>{c.label}</span>
             </div>
           ))}
         </div>
-        <svg width="850" height="720" style={{position: 'absolute', inset: 0}}>
-          <path d="M264 190 C320 182, 370 170, 418 154" stroke="#000" strokeWidth="4" fill="none" />
-          <path d="M255 270 C364 308, 456 364, 538 456" stroke="#000" strokeWidth="4" fill="none" strokeDasharray="12 10" />
-          <circle cx="422" cy="154" r="8" fill="#000" />
-          <circle cx="538" cy="456" r="8" fill="#000" />
-        </svg>
-        {Array.from({length: 18}).map((_, i) => (
-          <div key={i} style={{position: 'absolute', left: 332 + (i % 3) * 144, top: 388 + Math.floor(i / 3) * 58, width: 84, height: 34, background: i % 2 ? '#F0C9D8' : '#fff', border: '2px solid #000', transform: `rotate(${(i % 4) - 1.5}deg) translateY(${Math.sin(frame * 0.06 + i) * 2}px)`}} />
+
+        {/* Third torn card - the missing lesson (slam entrance) */}
+        <div style={{
+          opacity: card3In,
+          transform: `scale(${interpolate(card3In, [0, 1], [1.8, 1])}) rotate(${-2 + wobble(0.04, 1)}deg)`,
+          marginTop: 70, backgroundColor: '#000000', padding: '42px 80px',
+          border: '4px solid #EF9651', boxShadow: '12px 12px 0 rgba(0,0,0,0.35)',
+        }}>
+          <div style={{
+            fontFamily: "'Yantra One', 'Noto Sans Devanagari', sans-serif",
+            fontSize: 74, color: '#EF9651', textAlign: 'center', lineHeight: 1.1,
+          }}>
+            तीसरी चीज़ कोई नहीं सिखाता —
+          </div>
+          <div style={{
+            fontFamily: "'Noto Sans Devanagari', sans-serif", fontWeight: 800,
+            fontSize: 52, color: '#F4F2F2', textAlign: 'center', marginTop: 14,
+          }}>
+            पैसा अपने लिए काम कैसे करे?
+          </div>
+        </div>
+
+        {/* Bottom caption strip */}
+        <div style={{
+          opacity: bottomIn, transform: `translateY(${(1 - bottomIn) * 40}px)`,
+          marginTop: 55, backgroundColor: '#EF9651', padding: '14px 44px',
+          transform2: 'none', border: '3px solid #000000',
+        }}>
+          <span style={{
+            fontFamily: "'Noto Sans Devanagari', sans-serif", fontWeight: 700,
+            fontSize: 34, color: '#000000',
+          }}>
+            स्कूल का सिलेबस पूरा — ज़िंदगी का सिलेबस अधूरा
+          </span>
+        </div>
+      </AbsoluteFill>
+
+      {/* Vignette overlay */}
+      <AbsoluteFill style={{ background: 'radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.4) 100%)', pointerEvents: 'none' }} />
+
+      {/* Watermark */}
+      <div style={{
+        position: 'absolute', bottom: 30, right: 45,
+        fontFamily: 'Inter, sans-serif', fontSize: 22, fontWeight: 600,
+        color: '#9E9E9E', opacity: 0.3,
+      }}>ProBuffet HQ</div>
+    </AbsoluteFill>
+  );
+};
+
+export default Scene01TwoThingsTaught;
+```
+
+```tsx
+import React from 'react';
+
+import { useCurrentFrame, useVideoConfig, interpolate, Easing, spring, AbsoluteFill } from 'remotion';
+
+export const compositionConfig = {
+  id: 'Scene02KunalIntro',
+  durationInSeconds: 30,
+  fps: 30,
+  width: 1920,
+  height: 1080,
+};
+
+const seededRandom = (seed: number): number => {
+  const x = Math.sin(seed * 9999) * 10000;
+  return x - Math.floor(x);
+};
+
+const Scene02KunalIntro: React.FC = () => {
+  const frame = useCurrentFrame();
+  const { fps, durationInFrames } = useVideoConfig();
+
+  const sp = (delay: number, config?: object) =>
+    spring({ frame: Math.max(0, frame - delay), fps, config: { damping: 12, mass: 0.4, stiffness: 120, ...config } });
+
+  const exitOp = interpolate(frame, [durationInFrames - 15, durationInFrames], [1, 0], {
+    extrapolateLeft: 'clamp', extrapolateRight: 'clamp',
+  });
+
+  // Camera: gentle lateral pan
+  const camPan = interpolate(frame, [0, durationInFrames], [-25, 25], { easing: Easing.inOut(Easing.ease) });
+
+  const nameIn = sp(15, { damping: 10 });
+  const cupIn = sp(90);
+  const lineIn = sp(200);
+  const tagIn = sp(420);
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: '#3F7D58', overflow: 'hidden', opacity: exitOp }}>
+      {/* Gradient + Shape Layers + Texture + Particles + Content + Vignette + Watermark */}
+
+      {/* Dynamic gradient background */}
+      <AbsoluteFill style={{ background: 'linear-gradient(135deg, #4A8E66 0%, #3F7D58 50%, #24503A 100%)' }} />
+
+      {/* Punk collage: torn paper diagonal band */}
+      <div style={{
+        position: 'absolute', left: -100, top: 320, width: 2200, height: 300,
+        backgroundColor: '#2C5940', opacity: 0.5,
+        transform: `rotate(-4deg) translateX(${Math.sin(frame * 0.01) * 15}px)`,
+        clipPath: 'polygon(0 8%, 4% 0, 9% 6%, 15% 1%, 22% 7%, 30% 2%, 38% 8%, 47% 1%, 55% 6%, 64% 0, 72% 7%, 81% 2%, 90% 8%, 100% 3%, 100% 94%, 92% 100%, 83% 93%, 74% 99%, 63% 94%, 52% 100%, 41% 93%, 30% 99%, 19% 94%, 9% 100%, 0 93%)',
+      }} />
+
+      {/* Motion texture: vertical scan lines */}
+      <AbsoluteFill style={{
+        backgroundImage: 'repeating-linear-gradient(90deg, #000000 0px, #000000 2px, transparent 2px, transparent 90px)',
+        opacity: 0.05,
+        transform: `translateX(${(frame * 0.3) % 90}px)`,
+      }} />
+
+      {/* Floating particles */}
+      {Array.from({ length: 12 }).map((_, i) => {
+        const x = (seededRandom(i + 3) * 1920 + frame * 0.4) % 1920;
+        const y = seededRandom(i + 21) * 1080;
+        return (
+          <div key={i} style={{
+            position: 'absolute', left: x, top: y,
+            width: 6, height: 6, borderRadius: '50%',
+            backgroundColor: i % 2 === 0 ? '#F0BB78' : '#F4F2F2',
+            opacity: 0.15,
+          }} />
+        );
+      })}
+
+      {/* Main content with camera pan */}
+      <AbsoluteFill style={{
+        flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 110,
+        transform: `translateX(${camPan}px)`,
+      }}>
+        {/* Chai cup SVG with animated steam */}
+        <div style={{
+          opacity: cupIn,
+          transform: `scale(${cupIn}) rotate(${-3 + Math.sin(frame * 0.03) * 1.5}deg)`,
+        }}>
+          <svg width="380" height="420" viewBox="0 0 380 420">
+            {/* steam paths - micro animation via dash offset */}
+            {[0, 1, 2].map((s) => (
+              <path
+                key={s}
+                d={`M ${140 + s * 45} 150 C ${125 + s * 45} 110, ${160 + s * 45} 90, ${140 + s * 45} 45`}
+                stroke="#F4F2F2" strokeWidth="9" fill="none" strokeLinecap="round"
+                strokeDasharray="130"
+                strokeDashoffset={130 - ((frame * 2 + s * 45) % 130)}
+                opacity={0.7 - s * 0.15}
+              />
+            ))}
+            {/* cup body */}
+            <path d="M80 190 L110 380 L270 380 L300 190 Z" fill="#F4F2F2" stroke="#000000" strokeWidth="8" />
+            {/* handle */}
+            <path d="M300 220 C 360 225, 360 315, 285 320" fill="none" stroke="#000000" strokeWidth="8" />
+            {/* tea line */}
+            <path d="M96 230 L284 230" stroke="#EF9651" strokeWidth="14" />
+            {/* saucer */}
+            <ellipse cx="190" cy="395" rx="150" ry="20" fill="#2C5940" stroke="#000000" strokeWidth="6" />
+          </svg>
+        </div>
+
+        {/* Typographic block */}
+        <div style={{ maxWidth: 880 }}>
+          {/* Name card */}
+          <div style={{
+            opacity: nameIn, transform: `translateX(${(1 - nameIn) * -120}px) rotate(-1.5deg)`,
+            display: 'inline-block', backgroundColor: '#000000', padding: '18px 46px',
+            border: '3px solid #EF9651',
+          }}>
+            <span style={{
+              fontFamily: "'Yantra One', 'Noto Sans Devanagari', sans-serif",
+              fontSize: 60, color: '#EF9651',
+            }}>मैं कुनाल हूँ</span>
+          </div>
+
+          <div style={{
+            opacity: lineIn, transform: `translateY(${(1 - lineIn) * 50}px)`,
+            fontFamily: "'Yantra One', 'Noto Sans Devanagari', sans-serif",
+            fontSize: 112, color: '#F4F2F2', lineHeight: 1.08, marginTop: 40,
+            textShadow: '6px 6px 0 #000000',
+          }}>
+            फाइनांस —<br />
+            <span style={{ color: '#F0BB78' }}>चाय जितना सीधा</span>
+          </div>
+
+          {/* Tagline strip */}
+          <div style={{
+            opacity: tagIn, transform: `translateY(${(1 - tagIn) * 30}px) rotate(1deg)`,
+            display: 'inline-block', marginTop: 45,
+            backgroundColor: '#F4F2F2', border: '3px solid #000000',
+            boxShadow: '8px 8px 0 #000000', padding: '16px 40px',
+          }}>
+            <span style={{
+              fontFamily: "'Noto Sans Devanagari', sans-serif", fontWeight: 800,
+              fontSize: 38, color: '#000000',
+            }}>
+              चमकदार शब्द नहीं — घर की मेज़ वाली बात
+            </span>
+          </div>
+        </div>
+      </AbsoluteFill>
+
+      {/* Vignette overlay */}
+      <AbsoluteFill style={{ background: 'radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.42) 100%)', pointerEvents: 'none' }} />
+
+      {/* Watermark */}
+      <div style={{
+        position: 'absolute', bottom: 30, right: 45,
+        fontFamily: 'Inter, sans-serif', fontSize: 22, fontWeight: 600,
+        color: '#9E9E9E', opacity: 0.3,
+      }}>ProBuffet HQ</div>
+    </AbsoluteFill>
+  );
+};
+
+export default Scene02KunalIntro;
+```
+
+```tsx
+import React from 'react';
+
+import { useCurrentFrame, useVideoConfig, interpolate, Easing, spring, AbsoluteFill } from 'remotion';
+
+export const compositionConfig = {
+  id: 'Scene03MoneyVsFreedom',
+  durationInSeconds: 30,
+  fps: 30,
+  width: 1920,
+  height: 1080,
+};
+
+const seededRandom = (seed: number): number => {
+  const x = Math.sin(seed * 9999) * 10000;
+  return x - Math.floor(x);
+};
+
+const Scene03MoneyVsFreedom: React.FC = () => {
+  const frame = useCurrentFrame();
+  const { fps, durationInFrames } = useVideoConfig();
+
+  const sp = (delay: number, config?: object) =>
+    spring({ frame: Math.max(0, frame - delay), fps, config: { damping: 12, mass: 0.4, stiffness: 120, ...config } });
+
+  const exitOp = interpolate(frame, [durationInFrames - 15, durationInFrames], [1, 0], {
+    extrapolateLeft: 'clamp', extrapolateRight: 'clamp',
+  });
+
+  // Camera: slow tilt-zoom
+  const camZoom = interpolate(frame, [0, durationInFrames], [1.05, 1], { easing: Easing.inOut(Easing.ease) });
+
+  const bigIn = sp(10, { damping: 9, stiffness: 160 });
+  const leftIn = sp(140);
+  const rightIn = sp(430);
+  const quietTags = ['दुकानदार', 'छोटा बिल्डर', 'किराना होलसेलर', 'शांत निवेशक'];
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: '#3F7D58', overflow: 'hidden', opacity: exitOp }}>
+      {/* Gradient + Shape Layers + Texture + Particles + Content + Vignette + Watermark */}
+
+      {/* Dynamic gradient background - split mood */}
+      <AbsoluteFill style={{ background: 'linear-gradient(100deg, #2C5940 0%, #3F7D58 48%, #4A8E66 100%)' }} />
+
+      {/* Punk collage: crossed grunge strokes */}
+      <svg width="1920" height="1080" style={{ position: 'absolute', opacity: 0.06 }}>
+        {Array.from({ length: 7 }).map((_, i) => (
+          <line key={i}
+            x1={seededRandom(i) * 1920} y1={-50}
+            x2={seededRandom(i + 9) * 1920} y2={1130}
+            stroke="#000000" strokeWidth={10 + seededRandom(i + 4) * 20}
+          />
         ))}
-      </div>
+      </svg>
 
-      <div style={{position: 'absolute', inset: 0, boxShadow: 'inset 0 0 220px rgba(0,0,0,0.42)', pointerEvents: 'none'}} />
-      <div style={{position: 'absolute', bottom: 30, right: 45, fontFamily: 'Inter, sans-serif', fontSize: 22, fontWeight: 600, color: '#F4F2F2', opacity: interpolate(frame, [0, durationInFrames], [0.48, 0.3])}}>ProBuffet HQ</div>
+      {/* Animated shape layer */}
+      <div style={{
+        position: 'absolute', width: 700, height: 700,
+        border: '90px solid #F4F2F2', borderRadius: '50%', opacity: 0.04,
+        left: 1350, top: -200,
+        transform: `rotate(${frame * 0.05}deg) scale(${1 + Math.sin(frame * 0.018) * 0.05})`,
+      }} />
+
+      {/* Floating particles */}
+      {Array.from({ length: 12 }).map((_, i) => {
+        const y = (seededRandom(i + 11) * 1080 + frame * 0.5) % 1080;
+        return (
+          <div key={i} style={{
+            position: 'absolute', left: seededRandom(i + 2) * 1920, top: y,
+            width: 4 + seededRandom(i) * 5, height: 4 + seededRandom(i) * 5,
+            backgroundColor: '#F0BB78', opacity: 0.16, borderRadius: '50%',
+          }} />
+        );
+      })}
+
+      {/* Main content */}
+      <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center', transform: `scale(${camZoom})` }}>
+        {/* Giant typographic "50" */}
+        <div style={{
+          position: 'absolute', left: 60, top: 40,
+          opacity: interpolate(bigIn, [0, 1], [0, 0.12]),
+          fontFamily: "'Yantra One', sans-serif", fontSize: 800, color: '#000000',
+          transform: `scale(${bigIn})`, lineHeight: 1,
+        }}>50</div>
+
+        <div style={{
+          opacity: bigIn, transform: `translateY(${(1 - bigIn) * -50}px)`,
+          fontFamily: "'Yantra One', 'Noto Sans Devanagari', sans-serif",
+          fontSize: 92, color: '#F4F2F2', textAlign: 'center',
+          textShadow: '5px 5px 0 #000000', marginBottom: 60,
+        }}>
+          50 की उम्र का <span style={{ color: '#EF9651' }}>सच</span>
+        </div>
+
+        <div style={{ display: 'flex', gap: 60, alignItems: 'stretch' }}>
+          {/* Left card: money without freedom */}
+          <div style={{
+            opacity: leftIn, transform: `translateX(${(1 - leftIn) * -160}px) rotate(-2deg)`,
+            backgroundColor: '#F4F2F2', border: '4px solid #000000',
+            boxShadow: '12px 12px 0 #000000', padding: '45px 55px', width: 620,
+          }}>
+            <svg width="80" height="80" viewBox="0 0 80 80" style={{ transform: `translateY(${Math.sin(frame * 0.06) * 3}px)` }}>
+              {/* locked safe icon */}
+              <rect x="10" y="14" width="60" height="52" rx="6" fill="#2C5940" stroke="#000000" strokeWidth="5" />
+              <circle cx="40" cy="40" r="13" fill="none" stroke="#F0BB78" strokeWidth="5"
+                transform={`rotate(${Math.sin(frame * 0.05) * 20} 40 40)`} />
+              <line x1="40" y1="40" x2="40" y2="30" stroke="#F0BB78" strokeWidth="4" />
+            </svg>
+            <div style={{ fontFamily: "'Noto Sans Devanagari', sans-serif", fontWeight: 800, fontSize: 50, color: '#000000', marginTop: 22 }}>
+              खाते में पैसा है
+            </div>
+            <div style={{ fontFamily: "'Noto Sans Devanagari', sans-serif", fontWeight: 700, fontSize: 44, color: '#B33A1F', marginTop: 8 }}>
+              पर आज़ादी नहीं
+            </div>
+          </div>
+
+          {/* Right card: assets that earn while sleeping */}
+          <div style={{
+            opacity: rightIn, transform: `translateX(${(1 - rightIn) * 160}px) rotate(2deg)`,
+            backgroundColor: '#000000', border: '4px solid #EF9651',
+            boxShadow: '12px 12px 0 rgba(0,0,0,0.4)', padding: '45px 55px', width: 620,
+          }}>
+            <svg width="80" height="80" viewBox="0 0 80 80">
+              {/* moon + rising coins icon */}
+              <path d="M52 12 A26 26 0 1 0 68 52 A20 20 0 0 1 52 12 Z" fill="#F0BB78" stroke="#F4F2F2" strokeWidth="3" />
+              {[0, 1, 2].map((c) => (
+                <circle key={c} cx={18 + c * 14} cy={66 - ((frame * 0.8 + c * 22) % 34)} r="6"
+                  fill="#EF9651" stroke="#F4F2F2" strokeWidth="2" opacity={0.9 - c * 0.2} />
+              ))}
+            </svg>
+            <div style={{ fontFamily: "'Noto Sans Devanagari', sans-serif", fontWeight: 800, fontSize: 50, color: '#F4F2F2', marginTop: 22 }}>
+              सोते समय भी
+            </div>
+            <div style={{ fontFamily: "'Noto Sans Devanagari', sans-serif", fontWeight: 800, fontSize: 44, color: '#EF9651', marginTop: 8 }}>
+              कमाने वाली चीज़ें
+            </div>
+            {/* quiet builders tags - staggered micro entrances */}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 26 }}>
+              {quietTags.map((t, i) => {
+                const tIn = sp(520 + i * 22);
+                return (
+                  <span key={t} style={{
+                    opacity: tIn, transform: `scale(${tIn})`,
+                    fontFamily: "'Noto Sans Devanagari', sans-serif", fontWeight: 700,
+                    fontSize: 27, color: '#000000', backgroundColor: '#F0BB78',
+                    padding: '6px 18px', border: '2px solid #F4F2F2',
+                  }}>{t}</span>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </AbsoluteFill>
+
+      {/* Vignette overlay */}
+      <AbsoluteFill style={{ background: 'radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.4) 100%)', pointerEvents: 'none' }} />
+
+      {/* Watermark */}
+      <div style={{
+        position: 'absolute', bottom: 30, right: 45,
+        fontFamily: 'Inter, sans-serif', fontSize: 22, fontWeight: 600,
+        color: '#9E9E9E', opacity: 0.3,
+      }}>ProBuffet HQ</div>
     </AbsoluteFill>
   );
 };
 
-export default Scene04CycleAndHost;
+export default Scene03MoneyVsFreedom;
 ```
 
 ```tsx
 import React from 'react';
-import {useCurrentFrame, useVideoConfig, interpolate, Easing, spring, AbsoluteFill} from 'remotion';
+
+import { useCurrentFrame, useVideoConfig, interpolate, Easing, spring, AbsoluteFill } from 'remotion';
 
 export const compositionConfig = {
-  id: 'Scene05HalfTruthDoor',
+  id: 'Scene04CurriculumGap',
   durationInSeconds: 30,
   fps: 30,
   width: 1920,
@@ -473,81 +541,161 @@ const seededRandom = (seed: number): number => {
   return x - Math.floor(x);
 };
 
-const Scene05HalfTruthDoor: React.FC = () => {
+const Scene04CurriculumGap: React.FC = () => {
   const frame = useCurrentFrame();
-  const {fps, durationInFrames} = useVideoConfig();
+  const { fps, durationInFrames } = useVideoConfig();
 
-  const sp = (delay: number, config?: any) =>
-    spring({frame: Math.max(0, frame - delay), fps, config: {damping: 12, mass: 0.42, stiffness: 120, ...config}});
+  const sp = (delay: number, config?: object) =>
+    spring({ frame: Math.max(0, frame - delay), fps, config: { damping: 12, mass: 0.4, stiffness: 120, ...config } });
 
-  const exitOp = interpolate(frame, [durationInFrames - 15, durationInFrames], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const doorOpen = interpolate(frame, [90, 260], [0, 20], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const cardSlide = interpolate(frame, [120, 320], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const exitOp = interpolate(frame, [durationInFrames - 15, durationInFrames], [1, 0], {
+    extrapolateLeft: 'clamp', extrapolateRight: 'clamp',
+  });
+
+  // Camera: orbit-like sway
+  const camSway = Math.sin(frame * 0.008) * 12;
+
+  const headIn = sp(10);
+  const examIn = sp(120);
+  const bsIn = sp(230);
+  const verdictIn = sp(560, { damping: 9, stiffness: 170 });
+
+  // Balance sheet bars grow with stagger
+  const bars = [0.85, 0.6, 0.95, 0.45, 0.7];
 
   return (
-    <AbsoluteFill style={{backgroundColor: '#853953', overflow: 'hidden', opacity: exitOp, color: '#F4F2F2', fontFamily: 'Inter, Poppins, sans-serif'}}>
-      {/* Gradient + Shape Layers + Texture + Particles + Content + Character + Vignette + Watermark */}
-      <div style={{position: 'absolute', inset: -100, background: 'radial-gradient(circle at 18% 18%, rgba(244,242,242,0.16), transparent 24%), radial-gradient(circle at 82% 24%, rgba(216,151,177,0.28), transparent 30%), linear-gradient(130deg, #853953 0%, #5d2038 52%, #a24d6f 100%)'}} />
-      <div style={{position: 'absolute', inset: 0, backgroundImage: 'linear-gradient(transparent 0 49%, rgba(244,242,242,0.06) 49% 51%, transparent 51% 100%), linear-gradient(90deg, transparent 0 49%, rgba(244,242,242,0.06) 49% 51%, transparent 51% 100%)', backgroundSize: '90px 90px', opacity: 0.12}} />
-      {Array.from({length: 24}).map((_, i) => (
-        <div key={i} style={{position: 'absolute', left: `${seededRandom(i + 15) * 100}%`, top: `${seededRandom(i + 180) * 100}%`, width: 5 + seededRandom(i + 280) * 8, height: 5 + seededRandom(i + 280) * 8, borderRadius: '50%', background: i % 2 ? '#F4F2F2' : '#D897B1', opacity: 0.16, transform: `translateY(${Math.sin(frame * 0.03 + i) * 18}px)`}} />
+    <AbsoluteFill style={{ backgroundColor: '#3F7D58', overflow: 'hidden', opacity: exitOp }}>
+      {/* Gradient + Shape Layers + Texture + Particles + Content + Vignette + Watermark */}
+
+      {/* Dynamic gradient background */}
+      <AbsoluteFill style={{ background: 'radial-gradient(circle at 70% 80%, #4A8E66 0%, #3F7D58 50%, #24503A 100%)' }} />
+
+      {/* Motion texture: notebook grid */}
+      <AbsoluteFill style={{
+        backgroundImage: 'linear-gradient(#000000 1px, transparent 1px), linear-gradient(90deg, #000000 1px, transparent 1px)',
+        backgroundSize: '110px 110px', opacity: 0.05,
+        transform: `translate(${(frame * 0.15) % 110}px, ${(frame * 0.1) % 110}px)`,
+      }} />
+
+      {/* Animated shape layers */}
+      <div style={{
+        position: 'absolute', width: 500, height: 500, backgroundColor: '#F0BB78', opacity: 0.05,
+        left: -160, bottom: -160, borderRadius: 60,
+        transform: `rotate(${frame * 0.06}deg)`,
+      }} />
+
+      {/* Floating particles */}
+      {Array.from({ length: 10 }).map((_, i) => (
+        <div key={i} style={{
+          position: 'absolute',
+          left: seededRandom(i + 5) * 1920,
+          top: (seededRandom(i + 15) * 1080 + frame * 0.35) % 1080,
+          width: 6, height: 6, backgroundColor: '#F4F2F2', opacity: 0.13,
+          transform: `rotate(45deg)`,
+        }} />
       ))}
 
-      <div style={{position: 'absolute', top: 84, left: 90, background: '#000', color: '#F4F2F2', border: '3px solid #F4F2F2', padding: '14px 24px', fontSize: 30, fontWeight: 900, letterSpacing: 2, transform: `rotate(-3deg) scale(${sp(0)})`}}>HALF TRUTH</div>
+      {/* Main content */}
+      <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center', transform: `translateX(${camSway}px)` }}>
+        <div style={{
+          opacity: headIn, transform: `translateY(${(1 - headIn) * -50}px)`,
+          fontFamily: "'Yantra One', 'Noto Sans Devanagari', sans-serif",
+          fontSize: 96, color: '#F4F2F2', textAlign: 'center',
+          textShadow: '5px 5px 0 #000000', marginBottom: 65,
+        }}>
+          फर्क <span style={{ color: '#EF9651', textDecoration: 'line-through', textDecorationColor: '#B33A1F' }}>बुद्धि</span> का नहीं — <span style={{ color: '#F0BB78' }}>पाठ्यक्रम</span> का है
+        </div>
 
-      <div style={{position: 'absolute', left: 82, top: 180, width: 760, height: 720, background: '#F4F2F2', color: '#000', border: '4px solid #000', boxShadow: '18px 18px 0 #000', transform: `rotate(-1deg) scale(${sp(14)})`}}>
-        <div style={{position: 'absolute', top: 30, left: 34, fontFamily: 'Yantra One, Noto Sans Devanagari, sans-serif', fontSize: 76, lineHeight: 0.92, fontWeight: 900}}>बाजार<br />सबके लिए खुला</div>
-        <div style={{position: 'absolute', left: 70, top: 220, width: 350, height: 420, background: '#000', border: '4px solid #F4F2F2'}}>
-          <div style={{position: 'absolute', inset: 26, border: '2px dashed rgba(244,242,242,0.28)'}} />
-          <div style={{position: 'absolute', left: 52, top: 46, width: 180, height: 288, background: '#D897B1', border: '4px solid #F4F2F2', transform: `skewY(${doorOpen}deg)`}} />
-          <div style={{position: 'absolute', left: 232, top: 98, width: 20, height: 20, borderRadius: '50%', background: '#F4F2F2'}} />
-          <div style={{position: 'absolute', bottom: 38, left: 38, background: '#F4F2F2', color: '#000', padding: '10px 16px', fontSize: 28, fontWeight: 900}}>OPEN</div>
-        </div>
-        <div style={{position: 'absolute', right: 46, top: 220, width: 250, height: 420, border: '4px solid #000', background: '#F0C9D8'}}>
-          <svg width="250" height="420">
-            <path d="M20 28 H232 V92 H140 V138 H218 V208 H88 V262 H200 V332 H34 V392 H228" stroke="#000" strokeWidth="8" fill="none" />
-          </svg>
-        </div>
-        <div style={{position: 'absolute', bottom: 36, left: 36, right: 36, display: 'flex', gap: 18}}>
-          <div style={{flex: 1, background: '#000', color: '#F4F2F2', padding: '18px 18px', fontFamily: 'Yantra One, Noto Sans Devanagari, sans-serif', fontSize: 40, fontWeight: 900}}>दरवाजा खुला</div>
-          <div style={{flex: 1, background: '#fff', color: '#000', padding: '18px 18px', fontFamily: 'Yantra One, Noto Sans Devanagari, sans-serif', fontSize: 40, fontWeight: 900}}>अंदर खेल बराबरी का नहीं</div>
-        </div>
-      </div>
-
-      <div style={{position: 'absolute', right: 88, top: 170, width: 930, height: 730, transform: `scale(${sp(28)})`}}>
-        <div style={{position: 'absolute', top: 34, left: 28, background: '#F4F2F2', color: '#000', padding: '12px 18px', fontSize: 24, fontWeight: 900, transform: 'rotate(2deg)'}}>DEMAT IN MINUTES</div>
-        {Array.from({length: 4}).map((_, i) => (
-          <div key={i} style={{position: 'absolute', left: 130 + i * 110, top: 100 + i * 34, width: 320, height: 100, background: i % 2 ? '#000' : '#F4F2F2', color: i % 2 ? '#F4F2F2' : '#000', border: `3px solid ${i % 2 ? '#F4F2F2' : '#000'}`, display: 'flex', alignItems: 'center', paddingLeft: 28, fontSize: 30, fontWeight: 900, transform: `translateX(${(1 - cardSlide) * 220}px) rotate(${i % 2 ? -2 : 2}deg)`}}>
-            {['KYC', 'PAN', 'BANK LINK', 'DONE'][i]}
+        <div style={{ display: 'flex', gap: 90, alignItems: 'center' }}>
+          {/* Exam paper card */}
+          <div style={{
+            opacity: examIn, transform: `rotate(${-3 + Math.sin(frame * 0.03) * 1}deg) scale(${examIn})`,
+            backgroundColor: '#F4F2F2', border: '4px solid #000000',
+            boxShadow: '10px 10px 0 #000000', padding: 40, width: 460,
+          }}>
+            <div style={{ fontFamily: "'Noto Sans Devanagari', sans-serif", fontWeight: 800, fontSize: 40, color: '#000000', marginBottom: 20 }}>
+              परीक्षा वाला
+            </div>
+            {/* exam paper SVG lines with写 write-on micro animation */}
+            <svg width="380" height="200" viewBox="0 0 380 200">
+              <rect x="4" y="4" width="372" height="192" fill="none" stroke="#000000" strokeWidth="4" />
+              {[0, 1, 2, 3, 4].map((l) => {
+                const w = interpolate(frame, [150 + l * 15, 190 + l * 15], [0, 300 - l * 25], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+                return <line key={l} x1="30" y1={40 + l * 32} x2={30 + w} y2={40 + l * 32} stroke="#2C5940" strokeWidth="8" strokeLinecap="round" />;
+              })}
+              <text x="330" y="50" fontFamily="Inter" fontSize="34" fontWeight="800" fill="#B33A1F"
+                transform={`rotate(${8 + Math.sin(frame * 0.08) * 3} 330 50)`}>98</text>
+            </svg>
           </div>
-        ))}
-        <div style={{position: 'absolute', right: 66, bottom: 110, width: 290, height: 500, background: '#000', border: '4px solid #F4F2F2', display: 'flex', alignItems: 'center', justifyContent: 'center', transform: 'rotate(-3deg)'}}>
-          <svg width="170" height="300" viewBox="0 0 170 300">
-            <rect x="20" y="20" width="130" height="260" rx="24" fill="#F4F2F2" stroke="#000" strokeWidth="6" />
-            <rect x="42" y="58" width="86" height="130" rx="12" fill="#B56284" stroke="#000" strokeWidth="4" />
-            <circle cx="85" cy="236" r="14" fill="#000" />
-          </svg>
-        </div>
-        <div style={{position: 'absolute', left: 30, bottom: 40, width: 490, background: '#000', color: '#F4F2F2', border: '3px solid #F4F2F2', padding: 24, transform: 'rotate(2deg)'}}>
-          <div style={{fontFamily: 'Yantra One, Noto Sans Devanagari, sans-serif', fontSize: 54, lineHeight: 0.95, fontWeight: 900}}>आधा सच<br />सबसे खतरनाक होता है</div>
-        </div>
-      </div>
 
-      <div style={{position: 'absolute', inset: 0, boxShadow: 'inset 0 0 220px rgba(0,0,0,0.42)', pointerEvents: 'none'}} />
-      <div style={{position: 'absolute', bottom: 30, right: 45, fontFamily: 'Inter, sans-serif', fontSize: 22, fontWeight: 600, color: '#F4F2F2', opacity: interpolate(frame, [0, durationInFrames], [0.48, 0.3])}}>ProBuffet HQ</div>
+          {/* VS badge */}
+          <div style={{
+            opacity: bsIn, transform: `scale(${bsIn}) rotate(${Math.sin(frame * 0.05) * 6}deg)`,
+            backgroundColor: '#000000', color: '#EF9651', width: 110, height: 110,
+            borderRadius: '50%', display: 'flex', justifyContent: 'center', alignItems: 'center',
+            fontFamily: 'Inter, sans-serif', fontWeight: 900, fontSize: 44,
+            border: '4px solid #EF9651',
+          }}>VS</div>
+
+          {/* Balance sheet card */}
+          <div style={{
+            opacity: bsIn, transform: `rotate(${2 + Math.sin(frame * 0.03 + 2) * 1}deg) scale(${bsIn})`,
+            backgroundColor: '#000000', border: '4px solid #F0BB78',
+            boxShadow: '10px 10px 0 rgba(0,0,0,0.4)', padding: 40, width: 460,
+          }}>
+            <div style={{ fontFamily: "'Noto Sans Devanagari', sans-serif", fontWeight: 800, fontSize: 40, color: '#F0BB78', marginBottom: 20 }}>
+              Balance Sheet वाला
+            </div>
+            {/* growing bars */}
+            <svg width="380" height="200" viewBox="0 0 380 200">
+              <line x1="20" y1="185" x2="370" y2="185" stroke="#F4F2F2" strokeWidth="4" />
+              {bars.map((b, i) => {
+                const g = sp(300 + i * 18, { damping: 11 });
+                const h = 150 * b * g;
+                return (
+                  <rect key={i} x={40 + i * 68} y={185 - h} width="42" height={h}
+                    fill={i % 2 === 0 ? '#EF9651' : '#F0BB78'} stroke="#F4F2F2" strokeWidth="2" />
+                );
+              })}
+            </svg>
+          </div>
+        </div>
+
+        {/* Verdict strip */}
+        <div style={{
+          opacity: verdictIn, transform: `scale(${verdictIn}) rotate(-1deg)`,
+          marginTop: 65, backgroundColor: '#EF9651', border: '3px solid #000000',
+          boxShadow: '8px 8px 0 #000000', padding: '18px 50px',
+        }}>
+          <span style={{ fontFamily: "'Noto Sans Devanagari', sans-serif", fontWeight: 800, fontSize: 40, color: '#000000' }}>
+            ₹45,000 + सही ढांचा &gt; ₹1,00,000 + गलत व्यवस्था
+          </span>
+        </div>
+      </AbsoluteFill>
+
+      {/* Vignette overlay */}
+      <AbsoluteFill style={{ background: 'radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.4) 100%)', pointerEvents: 'none' }} />
+
+      {/* Watermark */}
+      <div style={{
+        position: 'absolute', bottom: 30, right: 45,
+        fontFamily: 'Inter, sans-serif', fontSize: 22, fontWeight: 600,
+        color: '#9E9E9E', opacity: 0.3,
+      }}>ProBuffet HQ</div>
     </AbsoluteFill>
   );
 };
 
-export default Scene05HalfTruthDoor;
+export default Scene04CurriculumGap;
 ```
 
 ```tsx
 import React from 'react';
-import {useCurrentFrame, useVideoConfig, interpolate, Easing, spring, AbsoluteFill} from 'remotion';
+
+import { useCurrentFrame, useVideoConfig, interpolate, Easing, spring, AbsoluteFill } from 'remotion';
 
 export const compositionConfig = {
-  id: 'Scene06CasinoProduct',
+  id: 'Scene05Disclaimer',
   durationInSeconds: 30,
   fps: 30,
   width: 1920,
@@ -559,203 +707,159 @@ const seededRandom = (seed: number): number => {
   return x - Math.floor(x);
 };
 
-const Scene06CasinoProduct: React.FC = () => {
+const Scene05Disclaimer: React.FC = () => {
   const frame = useCurrentFrame();
-  const {fps, durationInFrames} = useVideoConfig();
+  const { fps, durationInFrames } = useVideoConfig();
 
-  const sp = (delay: number, config?: any) =>
-    spring({frame: Math.max(0, frame - delay), fps, config: {damping: 12, mass: 0.42, stiffness: 120, ...config}});
+  const sp = (delay: number, config?: object) =>
+    spring({ frame: Math.max(0, frame - delay), fps, config: { damping: 12, mass: 0.4, stiffness: 120, ...config } });
 
-  const exitOp = interpolate(frame, [durationInFrames - 15, durationInFrames], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const chipSpin = frame * 0.9;
-  const belt = interpolate(frame, [90, 700], [0, 420], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const exitOp = interpolate(frame, [durationInFrames - 15, durationInFrames], [1, 0], {
+    extrapolateLeft: 'clamp', extrapolateRight: 'clamp',
+  });
+
+  // Stamp slam + screen shake
+  const stampFrame = 70;
+  const stampIn = sp(stampFrame, { damping: 8, stiffness: 200 });
+  const shake = frame >= stampFrame && frame < stampFrame + 14
+    ? Math.sin((frame - stampFrame) * 2.5) * (14 - (frame - stampFrame)) * 0.9
+    : 0;
+
+  const camZoom = interpolate(frame, [0, durationInFrames], [1, 1.05]);
+
+  const factors = ['उम्र', 'जिम्मेदारियां', 'कर्ज', 'टैक्स स्लैब', 'रिस्क क्षमता', 'परिवार की स्थिति'];
+  const caIn = sp(480);
 
   return (
-    <AbsoluteFill style={{backgroundColor: '#853953', overflow: 'hidden', opacity: exitOp, color: '#F4F2F2', fontFamily: 'Inter, Poppins, sans-serif'}}>
-      {/* Gradient + Shape Layers + Texture + Particles + Content + Character + Vignette + Watermark */}
-      <div style={{position: 'absolute', inset: -100, background: 'radial-gradient(circle at 16% 20%, rgba(244,242,242,0.16), transparent 24%), radial-gradient(circle at 76% 24%, rgba(216,151,177,0.26), transparent 28%), linear-gradient(135deg, #853953 0%, #5b1f36 52%, #9e4b6c 100%)'}} />
-      <div style={{position: 'absolute', inset: 0, backgroundImage: 'linear-gradient(90deg, rgba(244,242,242,0.04) 1px, transparent 1px), linear-gradient(rgba(244,242,242,0.04) 1px, transparent 1px)', backgroundSize: '70px 70px', opacity: 0.18}} />
-      {Array.from({length: 20}).map((_, i) => (
-        <div key={i} style={{position: 'absolute', left: `${seededRandom(i + 90) * 100}%`, top: `${seededRandom(i + 190) * 100}%`, width: 5 + seededRandom(i + 390) * 8, height: 5 + seededRandom(i + 390) * 8, borderRadius: '50%', background: '#F4F2F2', opacity: 0.16, transform: `translateY(${Math.sin(frame * 0.03 + i) * 18}px)`}} />
+    <AbsoluteFill style={{ backgroundColor: '#3F7D58', overflow: 'hidden', opacity: exitOp }}>
+      {/* Gradient + Shape Layers + Texture + Particles + Content + Vignette + Watermark */}
+
+      {/* Dynamic gradient background */}
+      <AbsoluteFill style={{ background: 'linear-gradient(160deg, #24503A 0%, #3F7D58 55%, #4A8E66 100%)' }} />
+
+      {/* Punk collage: caution diagonal stripes band */}
+      <div style={{
+        position: 'absolute', left: -200, top: 120, width: 2400, height: 90,
+        transform: 'rotate(-3deg)',
+        backgroundImage: 'repeating-linear-gradient(45deg, #000000 0px, #000000 40px, #F0BB78 40px, #F0BB78 80px)',
+        opacity: 0.12,
+      }} />
+      <div style={{
+        position: 'absolute', left: -200, bottom: 100, width: 2400, height: 90,
+        transform: 'rotate(2deg)',
+        backgroundImage: 'repeating-linear-gradient(45deg, #000000 0px, #000000 40px, #F0BB78 40px, #F0BB78 80px)',
+        opacity: 0.12,
+      }} />
+
+      {/* Motion texture: slow-moving circles */}
+      {Array.from({ length: 4 }).map((_, i) => (
+        <div key={i} style={{
+          position: 'absolute',
+          left: 200 + i * 440, top: seededRandom(i + 30) * 800,
+          width: 260, height: 260, borderRadius: '50%',
+          border: '2px solid #F4F2F2', opacity: 0.05,
+          transform: `scale(${1 + Math.sin(frame * 0.02 + i) * 0.08})`,
+        }} />
       ))}
 
-      <div style={{position: 'absolute', left: 72, top: 170, width: 700, height: 760, background: '#000', border: '4px solid #F4F2F2', boxShadow: '0 35px 100px rgba(0,0,0,0.34)', transform: `rotate(-1deg) scale(${sp(10)})`}}>
-        <div style={{position: 'absolute', top: 24, left: 26, background: '#F4F2F2', color: '#000', padding: '10px 18px', fontSize: 24, fontWeight: 900}}>OPEN TO ALL</div>
-        <div style={{position: 'absolute', top: 86, left: 44, fontFamily: 'Yantra One, Noto Sans Devanagari, sans-serif', fontSize: 72, lineHeight: 0.92, fontWeight: 900}}>कैसीनो हमेशा<br />जीतता है</div>
-        <div style={{position: 'absolute', left: 70, top: 260, width: 250, height: 250, borderRadius: '50%', border: '10px solid #F4F2F2', transform: `rotate(${chipSpin}deg)`}}>
-          <div style={{position: 'absolute', inset: 34, borderRadius: '50%', background: '#D897B1', border: '6px solid #F4F2F2', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#000', fontSize: 52, fontWeight: 900}}>HOUSE</div>
-        </div>
-        <div style={{position: 'absolute', left: 384, top: 280, width: 230, height: 210, background: '#F4F2F2', color: '#000', border: '4px solid #000', transform: 'rotate(6deg)', padding: 18}}>
-          <div style={{fontSize: 20, letterSpacing: 2, fontWeight: 900}}>RULES</div>
-          {Array.from({length: 5}).map((_, i) => <div key={i} style={{height: 14, background: 'rgba(0,0,0,0.16)', marginTop: 16, width: `${92 - i * 9}%`}} />)}
-        </div>
-        <div style={{position: 'absolute', left: 62, bottom: 74, right: 62, height: 88, border: '3px solid rgba(244,242,242,0.4)', background: 'rgba(244,242,242,0.06)'}} />
-        <div style={{position: 'absolute', left: 100 + belt, bottom: 96, width: 170, height: 48, background: '#F4F2F2', color: '#000', border: '3px solid #000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, fontWeight: 900}}>PLAYER</div>
-      </div>
-
-      <div style={{position: 'absolute', right: 78, top: 150, width: 1020, height: 770, transform: `scale(${sp(28)})`}}>
-        <div style={{position: 'absolute', top: 10, left: 20, background: '#000', color: '#F4F2F2', border: '3px solid #F4F2F2', padding: '12px 18px', fontSize: 28, fontWeight: 900, transform: 'rotate(-2deg)'}}>YOU ARE THE PRODUCT</div>
-        <div style={{position: 'absolute', left: 0, top: 108, width: 1020, height: 520, background: '#F4F2F2', color: '#000', border: '4px solid #000', boxShadow: '18px 18px 0 #000'}}>
-          <div style={{position: 'absolute', left: 58, top: 88, width: 240, height: 240, background: '#000', color: '#F4F2F2', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center'}}>
-            <svg width="110" height="110" viewBox="0 0 110 110">
-              <circle cx="55" cy="30" r="18" fill="#F4F2F2" />
-              <rect x="30" y="52" width="50" height="40" rx="12" fill="#D897B1" />
-            </svg>
-            <div style={{fontSize: 28, fontWeight: 900}}>RETAIL</div>
-          </div>
-          <svg width="1020" height="520" style={{position: 'absolute', inset: 0}}>
-            <path d="M324 206 H676" stroke="#000" strokeWidth="10" fill="none" strokeDasharray="18 14" />
-          </svg>
-          <div style={{position: 'absolute', left: 414, top: 118, width: 206, height: 176, background: '#D897B1', border: '4px solid #000', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', transform: 'rotate(-3deg)'}}>
-            <div style={{fontSize: 30, letterSpacing: 3, fontWeight: 900}}>PRODUCT</div>
-            <svg width="120" height="52" viewBox="0 0 120 52">
-              {Array.from({length: 18}).map((_, i) => <rect key={i} x={6 + i * 6} y={i % 3 === 0 ? 6 : 12} width="3" height={i % 3 === 0 ? 38 : 28} fill="#000" />)}
-            </svg>
-          </div>
-          <div style={{position: 'absolute', right: 62, top: 88, width: 270, height: 240, background: '#000', color: '#F4F2F2', display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
-            <svg width="166" height="134" viewBox="0 0 166 134">
-              <rect x="10" y="70" width="24" height="44" fill="#D897B1" />
-              <rect x="44" y="48" width="24" height="66" fill="#D897B1" />
-              <rect x="78" y="24" width="24" height="90" fill="#D897B1" />
-              <rect x="112" y="8" width="24" height="106" fill="#D897B1" />
-            </svg>
-          </div>
-          <div style={{position: 'absolute', left: 70, bottom: 56, right: 70, display: 'flex', gap: 18}}>
-            <div style={{flex: 1, background: '#fff', border: '3px solid #000', padding: '14px 18px', fontSize: 36, fontWeight: 900}}>खिलाड़ी नहीं</div>
-            <div style={{flex: 1, background: '#000', color: '#F4F2F2', border: '3px solid #F4F2F2', padding: '14px 18px', fontSize: 36, fontWeight: 900}}>सिस्टम का इनपुट</div>
-          </div>
-        </div>
-
-        <div style={{position: 'absolute', left: 580, bottom: 20, width: 340, height: 110, background: '#000', color: '#F4F2F2', border: '3px solid #F4F2F2', padding: 18, transform: 'rotate(2deg)'}}>
-          <div style={{fontSize: 20, letterSpacing: 2, fontWeight: 900}}>SEBI DATA</div>
-          <div style={{fontSize: 38, fontWeight: 900, marginTop: 6}}>डेटा इसे साबित करता है</div>
-        </div>
-      </div>
-
-      <div style={{position: 'absolute', inset: 0, boxShadow: 'inset 0 0 220px rgba(0,0,0,0.42)', pointerEvents: 'none'}} />
-      <div style={{position: 'absolute', bottom: 30, right: 45, fontFamily: 'Inter, sans-serif', fontSize: 22, fontWeight: 600, color: '#F4F2F2', opacity: interpolate(frame, [0, durationInFrames], [0.48, 0.3])}}>ProBuffet HQ</div>
-    </AbsoluteFill>
-  );
-};
-
-export default Scene06CasinoProduct;
-```
-
-```tsx
-import React from 'react';
-import {useCurrentFrame, useVideoConfig, interpolate, Easing, spring, AbsoluteFill} from 'remotion';
-
-export const compositionConfig = {
-  id: 'Scene07LossStats',
-  durationInSeconds: 30,
-  fps: 30,
-  width: 1920,
-  height: 1080,
-};
-
-const seededRandom = (seed: number): number => {
-  const x = Math.sin(seed * 9999) * 10000;
-  return x - Math.floor(x);
-};
-
-const Scene07LossStats: React.FC = () => {
-  const frame = useCurrentFrame();
-  const {fps, durationInFrames} = useVideoConfig();
-
-  const sp = (delay: number, config?: any) =>
-    spring({frame: Math.max(0, frame - delay), fps, config: {damping: 12, mass: 0.42, stiffness: 120, ...config}});
-
-  const exitOp = interpolate(frame, [durationInFrames - 15, durationInFrames], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const reveal = interpolate(frame, [80, 260], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-
-  return (
-    <AbsoluteFill style={{backgroundColor: '#853953', overflow: 'hidden', opacity: exitOp, color: '#F4F2F2', fontFamily: 'Inter, Poppins, sans-serif'}}>
-      {/* Gradient + Shape Layers + Texture + Particles + Content + Character + Vignette + Watermark */}
-      <div style={{position: 'absolute', inset: -100, background: 'radial-gradient(circle at 14% 16%, rgba(244,242,242,0.16), transparent 24%), radial-gradient(circle at 82% 24%, rgba(216,151,177,0.28), transparent 30%), linear-gradient(135deg, #853953 0%, #60223a 56%, #a34f70 100%)'}} />
-      <div style={{position: 'absolute', inset: 0, backgroundImage: 'linear-gradient(90deg, rgba(244,242,242,0.03) 1px, transparent 1px), linear-gradient(rgba(244,242,242,0.03) 1px, transparent 1px)', backgroundSize: '54px 54px', opacity: 0.26}} />
-      {Array.from({length: 18}).map((_, i) => (
-        <div key={i} style={{position: 'absolute', left: `${seededRandom(i + 80) * 100}%`, top: `${seededRandom(i + 180) * 100}%`, width: 5 + seededRandom(i + 280) * 7, height: 5 + seededRandom(i + 280) * 7, borderRadius: '50%', background: '#F4F2F2', opacity: 0.12, transform: `translateY(${Math.sin(frame * 0.04 + i) * 16}px)`}} />
+      {/* Floating particles */}
+      {Array.from({ length: 10 }).map((_, i) => (
+        <div key={i} style={{
+          position: 'absolute',
+          left: (seededRandom(i + 8) * 1920 + frame * 0.3) % 1920,
+          top: seededRandom(i + 18) * 1080,
+          width: 5, height: 5, backgroundColor: '#EF9651', opacity: 0.16, borderRadius: '50%',
+        }} />
       ))}
 
-      <div style={{position: 'absolute', top: 72, left: 90, background: '#000', color: '#F4F2F2', border: '3px solid #F4F2F2', padding: '14px 22px', fontSize: 28, fontWeight: 900, letterSpacing: 2, transform: `rotate(-2deg) scale(${sp(0)})`}}>FY26 F&O DAMAGE</div>
+      {/* Main content */}
+      <AbsoluteFill style={{
+        justifyContent: 'center', alignItems: 'center',
+        transform: `scale(${camZoom}) translate(${shake}px, ${shake * 0.5}px)`,
+      }}>
+        {/* Rubber stamp */}
+        <div style={{
+          opacity: stampIn,
+          transform: `scale(${interpolate(stampIn, [0, 1], [2.6, 1])}) rotate(-6deg)`,
+          border: '10px solid #B33A1F', padding: '26px 70px', borderRadius: 14,
+          backgroundColor: 'rgba(0,0,0,0.25)',
+        }}>
+          <div style={{
+            fontFamily: "'Yantra One', 'Noto Sans Devanagari', sans-serif",
+            fontSize: 108, color: '#F4F2F2', lineHeight: 1.05, textAlign: 'center',
+            textShadow: '4px 4px 0 #B33A1F',
+          }}>
+            यह निवेश सलाह<br />नहीं है
+          </div>
+        </div>
 
-      <div style={{position: 'absolute', left: 82, top: 172, width: 700, height: 770, background: '#000', border: '4px solid #F4F2F2', boxShadow: '0 35px 100px rgba(0,0,0,0.34)', transform: `scale(${sp(14)})`}}>
-        <div style={{position: 'absolute', top: 42, left: 40, fontFamily: 'Yantra One, Noto Sans Devanagari, sans-serif', fontSize: 72, lineHeight: 0.92, fontWeight: 900}}>91,685 करोड़</div>
-        <div style={{position: 'absolute', top: 126, left: 40, fontSize: 28, letterSpacing: 2, fontWeight: 800, color: '#D897B1'}}>RETAIL LOSSES</div>
-        <div style={{position: 'absolute', left: 42, top: 194, width: 616, height: 500, display: 'grid', gridTemplateColumns: 'repeat(10, 1fr)', gap: 10}}>
-          {Array.from({length: 100}).map((_, i) => {
-            const losing = i < 88;
+        {/* Factor chips - staggered pop */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 22, marginTop: 70, justifyContent: 'center', maxWidth: 1250 }}>
+          {factors.map((f, i) => {
+            const fIn = sp(220 + i * 30);
             return (
-              <div
-                key={i}
-                style={{
-                  width: 52,
-                  height: 52,
-                  background: losing ? '#F4F2F2' : 'rgba(244,242,242,0.14)',
-                  color: '#000',
-                  border: losing ? '2px solid #000' : '2px solid rgba(244,242,242,0.25)',
-                  transform: `scale(${losing ? reveal : 1}) rotate(${losing ? (i % 2 ? -2 : 2) : 0}deg)`,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: 30,
-                  fontWeight: 900,
-                }}
-              >
-                {losing ? '×' : ''}
+              <div key={f} style={{
+                opacity: fIn,
+                transform: `scale(${fIn}) rotate(${(seededRandom(i) - 0.5) * 5}deg) translateY(${Math.sin(frame * 0.04 + i) * 3}px)`,
+                backgroundColor: '#F4F2F2', border: '3px solid #000000',
+                boxShadow: '6px 6px 0 #000000', padding: '14px 34px',
+              }}>
+                <span style={{ fontFamily: "'Noto Sans Devanagari', sans-serif", fontWeight: 800, fontSize: 36, color: '#000000' }}>{f}</span>
               </div>
             );
           })}
         </div>
-        <div style={{position: 'absolute', left: 40, bottom: 36, background: '#F4F2F2', color: '#000', padding: '12px 18px', fontSize: 44, fontWeight: 900}}>88% LOSS-MAKING</div>
-      </div>
 
-      <div style={{position: 'absolute', right: 84, top: 168, width: 1010, height: 770, transform: `scale(${sp(30)})`}}>
-        <div style={{position: 'absolute', top: 10, left: 10, width: 450, height: 230, background: '#F4F2F2', color: '#000', border: '4px solid #000', boxShadow: '16px 16px 0 #000', padding: 24, transform: 'rotate(-2deg)'}}>
-          <div style={{fontSize: 24, fontWeight: 900, letterSpacing: 2}}>AVERAGE LOSS</div>
-          <div style={{fontSize: 104, fontWeight: 900, color: '#853953', marginTop: 10}}>1.17</div>
-          <div style={{fontFamily: 'Yantra One, Noto Sans Devanagari, sans-serif', fontSize: 48, lineHeight: 0.94, fontWeight: 900}}>लाख प्रति ट्रेडर</div>
+        <div style={{
+          opacity: sp(400), fontFamily: "'Noto Sans Devanagari', sans-serif", fontWeight: 700,
+          fontSize: 44, color: '#F0BB78', marginTop: 45,
+        }}>
+          — सबकी अलग होती है
         </div>
 
-        <div style={{position: 'absolute', top: 42, right: 20, width: 430, height: 190, background: '#000', color: '#F4F2F2', border: '4px solid #F4F2F2', padding: 24, transform: 'rotate(2deg)'}}>
-          <div style={{fontSize: 24, letterSpacing: 2, fontWeight: 900}}>EARLIER WINDOW</div>
-          <div style={{fontSize: 110, fontWeight: 900, color: '#D897B1'}}>93%</div>
-          <div style={{fontSize: 34, fontWeight: 900}}>FY22-24 ने पैसा गंवाया</div>
+        {/* CA advice card */}
+        <div style={{
+          opacity: caIn, transform: `translateY(${(1 - caIn) * 60}px) rotate(1deg)`,
+          marginTop: 40, backgroundColor: '#000000', border: '4px solid #EF9651',
+          boxShadow: '10px 10px 0 rgba(0,0,0,0.4)', padding: '26px 55px',
+          display: 'flex', alignItems: 'center', gap: 30,
+        }}>
+          {/* shield-check SVG icon */}
+          <svg width="70" height="70" viewBox="0 0 70 70">
+            <path d="M35 6 L62 16 V36 C62 52 50 62 35 66 C20 62 8 52 8 36 V16 Z"
+              fill="#2C5940" stroke="#EF9651" strokeWidth="4" />
+            <path d="M22 36 L31 45 L49 26" fill="none" stroke="#F0BB78" strokeWidth="6" strokeLinecap="round"
+              strokeDasharray="46" strokeDashoffset={interpolate(sp(520), [0, 1], [46, 0])} />
+          </svg>
+          <span style={{ fontFamily: "'Noto Sans Devanagari', sans-serif", fontWeight: 800, fontSize: 40, color: '#F4F2F2' }}>
+            बड़े फैसले से पहले — CA / रजिस्टर्ड प्रोफेशनल
+          </span>
         </div>
+      </AbsoluteFill>
 
-        <div style={{position: 'absolute', left: 40, top: 302, width: 910, height: 370, background: '#F4F2F2', color: '#000', border: '4px solid #000', boxShadow: '16px 16px 0 #000'}}>
-          <div style={{position: 'absolute', left: 34, top: 22, fontSize: 24, letterSpacing: 2, fontWeight: 900}}>100 TRADERS VIEW</div>
-          <div style={{position: 'absolute', left: 34, top: 80, right: 34, height: 220, display: 'flex', alignItems: 'flex-end', gap: 10}}>
-            {Array.from({length: 12}).map((_, i) => (
-              <div key={i} style={{width: 56, height: 90 + i * 4, background: '#D897B1', border: '3px solid #000'}} />
-            ))}
-            <div style={{width: 32}} />
-            {Array.from({length: 8}).map((_, i) => (
-              <div key={i} style={{width: 56, height: 146 + i * 10, background: '#853953', border: '3px solid #000', transform: `translateY(${Math.sin(frame * 0.06 + i) * 4}px)`}} />
-            ))}
-          </div>
-          <div style={{position: 'absolute', left: 34, bottom: 22, right: 34, display: 'flex', justifyContent: 'space-between', fontSize: 28, fontWeight: 900}}>
-            <span>12 SURVIVE</span>
-            <span>88 LOSE</span>
-          </div>
-        </div>
-      </div>
+      {/* Vignette overlay */}
+      <AbsoluteFill style={{ background: 'radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.42) 100%)', pointerEvents: 'none' }} />
 
-      <div style={{position: 'absolute', inset: 0, boxShadow: 'inset 0 0 220px rgba(0,0,0,0.42)', pointerEvents: 'none'}} />
-      <div style={{position: 'absolute', bottom: 30, right: 45, fontFamily: 'Inter, sans-serif', fontSize: 22, fontWeight: 600, color: '#F4F2F2', opacity: interpolate(frame, [0, durationInFrames], [0.48, 0.3])}}>ProBuffet HQ</div>
+      {/* Watermark */}
+      <div style={{
+        position: 'absolute', bottom: 30, right: 45,
+        fontFamily: 'Inter, sans-serif', fontSize: 22, fontWeight: 600,
+        color: '#9E9E9E', opacity: 0.3,
+      }}>ProBuffet HQ</div>
     </AbsoluteFill>
   );
 };
 
-export default Scene07LossStats;
+export default Scene05Disclaimer;
 ```
 
 ```tsx
 import React from 'react';
-import {useCurrentFrame, useVideoConfig, interpolate, Easing, spring, AbsoluteFill} from 'remotion';
+
+import { useCurrentFrame, useVideoConfig, interpolate, Easing, spring, AbsoluteFill } from 'remotion';
 
 export const compositionConfig = {
-  id: 'Scene08WhereMoneyWent',
+  id: 'Scene06SalaryLeak',
   durationInSeconds: 30,
   fps: 30,
   width: 1920,
@@ -767,84 +871,148 @@ const seededRandom = (seed: number): number => {
   return x - Math.floor(x);
 };
 
-const Scene08WhereMoneyWent: React.FC = () => {
+const Scene06SalaryLeak: React.FC = () => {
   const frame = useCurrentFrame();
-  const {fps, durationInFrames} = useVideoConfig();
+  const { fps, durationInFrames } = useVideoConfig();
 
-  const sp = (delay: number, config?: any) =>
-    spring({frame: Math.max(0, frame - delay), fps, config: {damping: 12, mass: 0.42, stiffness: 120, ...config}});
+  const sp = (delay: number, config?: object) =>
+    spring({ frame: Math.max(0, frame - delay), fps, config: { damping: 12, mass: 0.4, stiffness: 120, ...config } });
 
-  const exitOp = interpolate(frame, [durationInFrames - 15, durationInFrames], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const flow = interpolate(frame, [90, 720], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const exitOp = interpolate(frame, [durationInFrames - 15, durationInFrames], [1, 0], {
+    extrapolateLeft: 'clamp', extrapolateRight: 'clamp',
+  });
+
+  const camZoom = interpolate(frame, [0, durationInFrames], [1.06, 1], { easing: Easing.inOut(Easing.ease) });
+
+  const salaryIn = sp(15, { damping: 10 });
+  const drains = ['किराया', 'EMI', 'मोबाइल', 'खाना', 'कपड़े', 'घूमना', 'रिश्तेदारी'];
+  const verdictIn = sp(560, { damping: 9, stiffness: 160 });
 
   return (
-    <AbsoluteFill style={{backgroundColor: '#853953', overflow: 'hidden', opacity: exitOp, color: '#F4F2F2', fontFamily: 'Inter, Poppins, sans-serif'}}>
-      {/* Gradient + Shape Layers + Texture + Particles + Content + Character + Vignette + Watermark */}
-      <div style={{position: 'absolute', inset: -110, background: 'radial-gradient(circle at 18% 18%, rgba(244,242,242,0.16), transparent 24%), radial-gradient(circle at 86% 18%, rgba(216,151,177,0.26), transparent 28%), linear-gradient(138deg, #853953 0%, #5b1f36 52%, #a24e6f 100%)'}} />
-      <div style={{position: 'absolute', inset: 0, backgroundImage: 'linear-gradient(90deg, rgba(244,242,242,0.05) 1px, transparent 1px)', backgroundSize: '90px 100%', opacity: 0.18}} />
-      {Array.from({length: 20}).map((_, i) => (
-        <div key={i} style={{position: 'absolute', left: `${seededRandom(i + 40) * 100}%`, top: `${seededRandom(i + 210) * 100}%`, width: 4 + seededRandom(i + 340) * 8, height: 4 + seededRandom(i + 340) * 8, borderRadius: '50%', background: '#F4F2F2', opacity: 0.14, transform: `translateY(${Math.sin(frame * 0.03 + i) * 20}px)`}} />
+    <AbsoluteFill style={{ backgroundColor: '#3F7D58', overflow: 'hidden', opacity: exitOp }}>
+      {/* Gradient + Shape Layers + Texture + Particles + Content + Vignette + Watermark */}
+
+      {/* Dynamic gradient background */}
+      <AbsoluteFill style={{ background: 'linear-gradient(180deg, #4A8E66 0%, #3F7D58 40%, #24503A 100%)' }} />
+
+      {/* Punk collage: torn paper top strip */}
+      <div style={{
+        position: 'absolute', top: -10, left: 0, width: 1920, height: 130,
+        backgroundColor: '#2C5940', opacity: 0.6,
+        clipPath: 'polygon(0 0, 100% 0, 100% 55%, 93% 80%, 85% 58%, 76% 88%, 66% 60%, 55% 92%, 45% 62%, 34% 88%, 24% 58%, 14% 85%, 6% 60%, 0 82%)',
+      }} />
+
+      {/* Motion texture: falling rupee symbols */}
+      {Array.from({ length: 8 }).map((_, i) => (
+        <div key={i} style={{
+          position: 'absolute',
+          left: 100 + seededRandom(i + 6) * 1700,
+          top: ((frame * (1.2 + seededRandom(i) * 1.5) + seededRandom(i + 60) * 1080) % 1200) - 60,
+          fontFamily: 'Inter, sans-serif', fontWeight: 800,
+          fontSize: 34 + seededRandom(i + 2) * 24, color: '#000000', opacity: 0.1,
+          transform: `rotate(${frame * 0.5 + i * 40}deg)`,
+        }}>₹</div>
       ))}
 
-      <div style={{position: 'absolute', top: 78, left: 90, background: '#F4F2F2', color: '#000', padding: '14px 24px', fontSize: 30, fontWeight: 900, letterSpacing: 1.5, transform: `rotate(-3deg) scale(${sp(0)})`}}>MONEY DIDN'T VANISH</div>
-
-      <div style={{position: 'absolute', left: 82, top: 178, width: 620, height: 740, background: '#000', border: '4px solid #F4F2F2', boxShadow: '0 34px 96px rgba(0,0,0,0.34)', transform: `scale(${sp(12)})`}}>
-        <div style={{position: 'absolute', top: 36, left: 34, fontFamily: 'Yantra One, Noto Sans Devanagari, sans-serif', fontSize: 70, lineHeight: 0.92, fontWeight: 900}}>1.8 लाख करोड़</div>
-        <div style={{position: 'absolute', top: 120, left: 34, fontSize: 24, letterSpacing: 2, fontWeight: 900, color: '#D897B1'}}>RETAIL SIDE</div>
-        <div style={{position: 'absolute', left: 50, top: 210, width: 520, height: 420, background: 'rgba(244,242,242,0.05)', border: '3px dashed rgba(244,242,242,0.22)'}}>
-          {Array.from({length: 24}).map((_, i) => (
-            <div key={i} style={{position: 'absolute', left: 30 + (i % 6) * 78, top: 30 + Math.floor(i / 6) * 88, width: 48, height: 48, borderRadius: '50%', background: '#F4F2F2', color: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, fontWeight: 900, opacity: 0.9 - (i % 5) * 0.08, transform: `translateX(${flow * 20}px)`}}>
-              ₹
-            </div>
-          ))}
+      {/* Main content */}
+      <AbsoluteFill style={{ justifyContent: 'flex-start', alignItems: 'center', paddingTop: 90, transform: `scale(${camZoom})` }}>
+        {/* Salary card at top */}
+        <div style={{
+          opacity: salaryIn, transform: `scale(${salaryIn}) rotate(-1deg)`,
+          backgroundColor: '#F4F2F2', border: '4px solid #000000',
+          boxShadow: '10px 10px 0 #000000', padding: '26px 70px',
+          display: 'flex', alignItems: 'center', gap: 28,
+        }}>
+          {/* wallet SVG icon with breathing */}
+          <svg width="70" height="70" viewBox="0 0 70 70" style={{ transform: `scale(${1 + Math.sin(frame * 0.06) * 0.04})` }}>
+            <rect x="6" y="18" width="58" height="40" rx="6" fill="#2C5940" stroke="#000000" strokeWidth="4" />
+            <rect x="42" y="30" width="22" height="16" rx="4" fill="#EF9651" stroke="#000000" strokeWidth="3" />
+            <path d="M10 18 L52 8 L54 18" fill="none" stroke="#000000" strokeWidth="4" />
+          </svg>
+          <span style={{ fontFamily: "'Yantra One', 'Noto Sans Devanagari', sans-serif", fontSize: 66, color: '#000000' }}>
+            महीने की कमाई
+          </span>
         </div>
-        <div style={{position: 'absolute', left: 50, bottom: 42, right: 50, background: '#F4F2F2', color: '#000', padding: '14px 18px', fontSize: 40, fontWeight: 900}}>हवा में गायब नहीं हुआ</div>
-      </div>
 
-      <div style={{position: 'absolute', right: 72, top: 160, width: 1130, height: 770, transform: `scale(${sp(26)})`}}>
-        <svg width="1130" height="770" style={{position: 'absolute', inset: 0}}>
-          <path d="M0 372 C150 372, 190 372, 320 372" stroke="#F4F2F2" strokeWidth="14" fill="none" strokeDasharray="22 18" />
-          <path d="M320 372 C520 372, 560 190, 746 190" stroke="#F4F2F2" strokeWidth="14" fill="none" strokeDasharray="22 18" />
-          <path d="M320 372 C520 372, 560 372, 746 372" stroke="#F4F2F2" strokeWidth="14" fill="none" strokeDasharray="22 18" />
-          <path d="M320 372 C520 372, 560 554, 746 554" stroke="#F4F2F2" strokeWidth="14" fill="none" strokeDasharray="22 18" />
+        {/* Drain pipes: chips flying downward with stagger */}
+        <svg width="1400" height="160" viewBox="0 0 1400 160" style={{ marginTop: 10 }}>
+          {drains.map((_, i) => {
+            const x1 = 700;
+            const x2 = 130 + i * 190;
+            const lineIn = sp(140 + i * 20);
+            return (
+              <line key={i} x1={x1} y1={10} x2={x2} y2={150}
+                stroke="#000000" strokeWidth="4" strokeDasharray="14 12"
+                strokeDashoffset={-frame * 1.4}
+                opacity={lineIn * 0.5} />
+            );
+          })}
         </svg>
-        {[
-          {title: 'FPI', value: '28,000', y: 90, bg: '#F4F2F2', fg: '#000'},
-          {title: 'PROP', value: '33,000', y: 272, bg: '#F0C9D8', fg: '#000'},
-          {title: 'ALGO', value: '97%', y: 454, bg: '#000', fg: '#F4F2F2'},
-        ].map((b, i) => (
-          <div key={b.title} style={{position: 'absolute', right: 40, top: b.y, width: 340, height: 160, background: b.bg, color: b.fg, border: `4px solid ${b.fg === '#000' ? '#000' : '#F4F2F2'}`, boxShadow: '16px 16px 0 rgba(0,0,0,0.28)', padding: 20, transform: `rotate(${i === 1 ? -2 : 2}deg) scale(${sp(36 + i * 10)})`}}>
-            <div style={{fontSize: 24, letterSpacing: 2, fontWeight: 900}}>{b.title}</div>
-            <div style={{fontSize: 78, fontWeight: 900, marginTop: 10}}>{b.value}</div>
-            <div style={{fontSize: 26, fontWeight: 800}}>{b.title === 'ALGO' ? 'profit share' : 'करोड़ profit'}</div>
-          </div>
-        ))}
-        <div style={{position: 'absolute', left: 250, top: 258, width: 250, height: 220, background: '#F4F2F2', color: '#000', border: '4px solid #000', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', transform: 'rotate(-2deg)'}}>
-          <div style={{fontSize: 24, letterSpacing: 2, fontWeight: 900}}>TRANSFER HUB</div>
-          <div style={{fontSize: 120, fontWeight: 900}}>→</div>
+
+        {/* Expense chips row */}
+        <div style={{ display: 'flex', gap: 26, justifyContent: 'center' }}>
+          {drains.map((d, i) => {
+            const dIn = sp(180 + i * 24, { damping: 10 });
+            return (
+              <div key={d} style={{
+                opacity: dIn,
+                transform: `translateY(${(1 - dIn) * -80}px) rotate(${(seededRandom(i + 3) - 0.5) * 8}deg) translateY(${Math.sin(frame * 0.05 + i * 1.3) * 4}px)`,
+                backgroundColor: i % 2 === 0 ? '#000000' : '#2C5940',
+                border: '3px solid #EF9651', padding: '16px 28px',
+              }}>
+                <span style={{ fontFamily: "'Noto Sans Devanagari', sans-serif", fontWeight: 800, fontSize: 34, color: '#F4F2F2' }}>{d}</span>
+              </div>
+            );
+          })}
         </div>
-        <div style={{position: 'absolute', left: 600, top: 500, width: 180, height: 180, background: '#000', border: '4px solid #F4F2F2', display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
-          <svg width="110" height="110" viewBox="0 0 110 110">
-            {Array.from({length: 4}).map((_, i) => <rect key={i} x="22" y={16 + i * 22} width="66" height="12" fill="#D897B1" />)}
+
+        {/* Empty bucket icon + zero */}
+        <div style={{ opacity: sp(420), marginTop: 60, display: 'flex', alignItems: 'center', gap: 30 }}>
+          <svg width="90" height="90" viewBox="0 0 90 90">
+            <path d="M15 24 L75 24 L66 78 L24 78 Z" fill="none" stroke="#F4F2F2" strokeWidth="5" />
+            <ellipse cx="45" cy="24" rx="30" ry="8" fill="none" stroke="#F4F2F2" strokeWidth="5" />
+            <text x="45" y="62" textAnchor="middle" fontFamily="Inter" fontWeight="900" fontSize="34" fill="#EF9651">0</text>
           </svg>
+          <span style={{ fontFamily: "'Noto Sans Devanagari', sans-serif", fontWeight: 700, fontSize: 42, color: '#F0BB78' }}>
+            महीने के अंत में — संपत्ति की बाल्टी खाली
+          </span>
         </div>
-      </div>
 
-      <div style={{position: 'absolute', inset: 0, boxShadow: 'inset 0 0 220px rgba(0,0,0,0.42)', pointerEvents: 'none'}} />
-      <div style={{position: 'absolute', bottom: 30, right: 45, fontFamily: 'Inter, sans-serif', fontSize: 22, fontWeight: 600, color: '#F4F2F2', opacity: interpolate(frame, [0, durationInFrames], [0.48, 0.3])}}>ProBuffet HQ</div>
+        {/* Verdict */}
+        <div style={{
+          opacity: verdictIn, transform: `scale(${verdictIn}) rotate(-1.5deg)`,
+          marginTop: 45, backgroundColor: '#EF9651', border: '4px solid #000000',
+          boxShadow: '10px 10px 0 #000000', padding: '20px 60px',
+        }}>
+          <span style={{ fontFamily: "'Yantra One', 'Noto Sans Devanagari', sans-serif", fontSize: 56, color: '#000000' }}>
+            मेहनत हाँ — संपत्ति नहीं
+          </span>
+        </div>
+      </AbsoluteFill>
+
+      {/* Vignette overlay */}
+      <AbsoluteFill style={{ background: 'radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.4) 100%)', pointerEvents: 'none' }} />
+
+      {/* Watermark */}
+      <div style={{
+        position: 'absolute', bottom: 30, right: 45,
+        fontFamily: 'Inter, sans-serif', fontSize: 22, fontWeight: 600,
+        color: '#9E9E9E', opacity: 0.3,
+      }}>ProBuffet HQ</div>
     </AbsoluteFill>
   );
 };
 
-export default Scene08WhereMoneyWent;
+export default Scene06SalaryLeak;
 ```
 
 ```tsx
 import React from 'react';
-import {useCurrentFrame, useVideoConfig, interpolate, Easing, spring, AbsoluteFill} from 'remotion';
+
+import { useCurrentFrame, useVideoConfig, interpolate, Easing, spring, AbsoluteFill } from 'remotion';
 
 export const compositionConfig = {
-  id: 'Scene09PhoneVsAlgo',
+  id: 'Scene07OwnershipGrid',
   durationInSeconds: 30,
   fps: 30,
   width: 1920,
@@ -856,94 +1024,150 @@ const seededRandom = (seed: number): number => {
   return x - Math.floor(x);
 };
 
-const Scene09PhoneVsAlgo: React.FC = () => {
+const Scene07OwnershipGrid: React.FC = () => {
   const frame = useCurrentFrame();
-  const {fps, durationInFrames} = useVideoConfig();
+  const { fps, durationInFrames } = useVideoConfig();
 
-  const sp = (delay: number, config?: any) =>
-    spring({frame: Math.max(0, frame - delay), fps, config: {damping: 12, mass: 0.42, stiffness: 120, ...config}});
+  const sp = (delay: number, config?: object) =>
+    spring({ frame: Math.max(0, frame - delay), fps, config: { damping: 12, mass: 0.4, stiffness: 120, ...config } });
 
-  const exitOp = interpolate(frame, [durationInFrames - 15, durationInFrames], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const orderX = interpolate(frame, [90, 430, 820], [290, 860, 1280], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const blink = 0.45 + Math.sin(frame * 0.22) * 0.2;
+  const exitOp = interpolate(frame, [durationInFrames - 15, durationInFrames], [1, 0], {
+    extrapolateLeft: 'clamp', extrapolateRight: 'clamp',
+  });
+
+  const camZoom = interpolate(frame, [0, durationInFrames], [1, 1.06], { easing: Easing.inOut(Easing.ease) });
+
+  const headIn = sp(10);
+  const arrowIn = sp(520);
+  const questionIn = sp(620);
+
+  const assets = [
+    'EPF', 'NPS', 'Index Fund', 'Shares',
+    'Mutual Fund', 'REITs / INVITs', 'छोटा कारोबार', 'डिजिटल प्रोडक्ट',
+  ];
 
   return (
-    <AbsoluteFill style={{backgroundColor: '#853953', overflow: 'hidden', opacity: exitOp, color: '#F4F2F2', fontFamily: 'Inter, Poppins, sans-serif'}}>
-      {/* Gradient + Shape Layers + Texture + Particles + Content + Character + Vignette + Watermark */}
-      <div style={{position: 'absolute', inset: -100, background: 'radial-gradient(circle at 14% 18%, rgba(244,242,242,0.16), transparent 24%), radial-gradient(circle at 82% 28%, rgba(216,151,177,0.26), transparent 30%), linear-gradient(135deg, #853953 0%, #5f2239 56%, #a85273 100%)'}} />
-      <div style={{position: 'absolute', inset: 0, backgroundImage: 'linear-gradient(rgba(244,242,242,0.05) 1px, transparent 1px)', backgroundSize: '100% 48px', opacity: 0.18}} />
-      {Array.from({length: 22}).map((_, i) => (
-        <div key={i} style={{position: 'absolute', left: `${seededRandom(i + 50) * 100}%`, top: `${seededRandom(i + 230) * 100}%`, width: 4 + seededRandom(i + 310) * 8, height: 4 + seededRandom(i + 310) * 8, borderRadius: '50%', background: '#F4F2F2', opacity: 0.14, transform: `translateY(${Math.sin(frame * 0.04 + i) * 18}px)`}} />
+    <AbsoluteFill style={{ backgroundColor: '#3F7D58', overflow: 'hidden', opacity: exitOp }}>
+      {/* Gradient + Shape Layers + Texture + Particles + Content + Vignette + Watermark */}
+
+      {/* Dynamic gradient background */}
+      <AbsoluteFill style={{ background: 'radial-gradient(circle at 50% 0%, #4A8E66 0%, #3F7D58 55%, #2C5940 100%)' }} />
+
+      {/* Punk collage: big rough cross strokes corner */}
+      <svg width="1920" height="1080" style={{ position: 'absolute', opacity: 0.06 }}>
+        <path d="M1600 -50 L2000 350 M2000 -50 L1600 350" stroke="#000000" strokeWidth="34" />
+        <path d="M-80 750 L320 1150 M320 750 L-80 1150" stroke="#F4F2F2" strokeWidth="34" />
+      </svg>
+
+      {/* Motion texture: dotted ring rotating */}
+      <div style={{
+        position: 'absolute', width: 900, height: 900, borderRadius: '50%',
+        border: '3px dotted #F4F2F2', opacity: 0.07,
+        left: 510, top: 90,
+        transform: `rotate(${frame * 0.15}deg)`,
+      }} />
+
+      {/* Floating particles */}
+      {Array.from({ length: 12 }).map((_, i) => (
+        <div key={i} style={{
+          position: 'absolute',
+          left: seededRandom(i + 9) * 1920,
+          top: (seededRandom(i + 29) * 1080 + frame * 0.4) % 1080,
+          width: 5, height: 5, backgroundColor: '#F0BB78', opacity: 0.15,
+          borderRadius: i % 2 === 0 ? '50%' : 0,
+        }} />
       ))}
 
-      <div style={{position: 'absolute', inset: 0}}>
-        <div style={{position: 'absolute', top: 72, left: 86, background: '#000', color: '#F4F2F2', border: '3px solid #F4F2F2', padding: '14px 22px', fontSize: 28, fontWeight: 900, letterSpacing: 2, transform: `rotate(-2deg) scale(${sp(0)})`}}>NOT A FAIR GAME</div>
-
-        <div style={{position: 'absolute', left: 72, top: 160, width: 760, height: 770, background: '#F4F2F2', color: '#000', border: '4px solid #000', boxShadow: '18px 18px 0 #000', transform: `rotate(-1deg) scale(${sp(14)})`}}>
-          <div style={{position: 'absolute', top: 28, left: 28, background: '#000', color: '#F4F2F2', padding: '10px 18px', fontSize: 24, fontWeight: 900}}>PHONE + TIP + SIGNAL</div>
-          <div style={{position: 'absolute', left: 70, top: 120, width: 220, height: 440, background: '#000', border: '4px solid #F4F2F2', display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
-            <svg width="126" height="250" viewBox="0 0 126 250">
-              <rect x="10" y="10" width="106" height="230" rx="22" fill="#F4F2F2" stroke="#000" strokeWidth="6" />
-              <rect x="28" y="42" width="70" height="118" rx="10" fill="#B56284" />
-              <circle cx="63" cy="198" r="10" fill="#000" />
-            </svg>
-          </div>
-          <div style={{position: 'absolute', left: 340, top: 146, width: 320, height: 110, background: '#D897B1', border: '3px solid #000', padding: 18, transform: 'rotate(-3deg)'}}>
-            <div style={{fontSize: 20, letterSpacing: 2, fontWeight: 900}}>TELEGRAM SIGNAL</div>
-            <div style={{fontSize: 40, fontWeight: 900, marginTop: 6}}>BUY NOW</div>
-          </div>
-          <div style={{position: 'absolute', left: 340, top: 290, width: 320, height: 110, background: '#fff', border: '3px solid #000', padding: 18, transform: 'rotate(2deg)'}}>
-            <div style={{fontSize: 20, letterSpacing: 2, fontWeight: 900}}>INTUITION</div>
-            <div style={{fontSize: 38, fontWeight: 900, marginTop: 8}}>शायद अब ऊपर जाएगा</div>
-          </div>
-          <div style={{position: 'absolute', left: 340, top: 434, width: 320, height: 110, background: '#000', color: '#F4F2F2', border: '3px solid #F4F2F2', padding: 18, transform: 'rotate(-1deg)'}}>
-            <div style={{fontSize: 20, letterSpacing: 2, fontWeight: 900}}>HUMAN DELAY</div>
-            <div style={{fontSize: 40, fontWeight: 900, marginTop: 8}}>सोचो → टैप करो</div>
-          </div>
+      {/* Main content */}
+      <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center', transform: `scale(${camZoom})` }}>
+        <div style={{
+          opacity: headIn, transform: `translateY(${(1 - headIn) * -55}px)`,
+          fontFamily: "'Yantra One', 'Noto Sans Devanagari', sans-serif",
+          fontSize: 90, color: '#F4F2F2', textShadow: '5px 5px 0 #000000', marginBottom: 55,
+        }}>
+          मालिकाना हिस्सा — <span style={{ color: '#EF9651' }}>कई रूप</span>
         </div>
 
-        <div style={{position: 'absolute', right: 72, top: 160, width: 1030, height: 770, background: '#000', border: '4px solid #F4F2F2', boxShadow: '0 34px 96px rgba(0,0,0,0.34)', transform: `scale(${sp(28)})`}}>
-          <div style={{position: 'absolute', top: 28, left: 28, fontFamily: 'Yantra One, Noto Sans Devanagari, sans-serif', fontSize: 72, lineHeight: 0.92, fontWeight: 900}}>PROGRAMS SEE FIRST</div>
-          <div style={{position: 'absolute', top: 130, left: 30, right: 30, height: 2, background: 'rgba(244,242,242,0.2)'}} />
-          <div style={{position: 'absolute', left: 52, top: 196, width: 440, height: 420, background: 'rgba(244,242,242,0.06)', border: '3px solid rgba(244,242,242,0.22)'}}>
-            {Array.from({length: 8}).map((_, i) => (
-              <div key={i} style={{position: 'absolute', left: 30, right: 30, top: 26 + i * 46, height: 22, background: i % 2 ? 'rgba(216,151,177,0.45)' : 'rgba(244,242,242,0.18)'}} />
-            ))}
-          </div>
-          <div style={{position: 'absolute', right: 60, top: 190, width: 340, height: 430, background: '#F4F2F2', color: '#000', border: '4px solid #000', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center'}}>
-            <svg width="150" height="180" viewBox="0 0 150 180">
-              {Array.from({length: 5}).map((_, i) => <rect key={i} x="24" y={20 + i * 28} width="102" height="16" fill="#853953" />)}
-              <rect x="20" y="18" width="110" height="144" fill="none" stroke="#000" strokeWidth="6" />
-            </svg>
-            <div style={{fontSize: 26, fontWeight: 900, letterSpacing: 2}}>ALGO STACK</div>
-            <div style={{fontSize: 42, fontWeight: 900, marginTop: 8}}>MILLISECONDS</div>
-          </div>
-
-          <div style={{position: 'absolute', left: orderX, top: 610, width: 210, height: 54, background: '#D897B1', color: '#000', border: '3px solid #000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, fontWeight: 900}}>
-            ORDER
-          </div>
-          <div style={{position: 'absolute', left: 770, top: 560, width: 170, height: 94, background: '#F4F2F2', color: '#000', border: '3px solid #000', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', opacity: blink}}>
-            <div style={{fontSize: 18, fontWeight: 900}}>SEEN</div>
-            <div style={{fontSize: 38, fontWeight: 900}}>FIRST</div>
-          </div>
+        {/* 4x2 ownership cards grid with stagger + hover-like float */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 340px)', gap: 30 }}>
+          {assets.map((a, i) => {
+            const cIn = sp(110 + i * 26, { damping: 11 });
+            const float = Math.sin(frame * 0.045 + i * 0.9) * 4;
+            return (
+              <div key={a} style={{
+                opacity: cIn,
+                transform: `scale(${cIn}) rotate(${(seededRandom(i + 1) - 0.5) * 4}deg) translateY(${float}px)`,
+                backgroundColor: i % 3 === 0 ? '#000000' : '#F4F2F2',
+                border: '4px solid ' + (i % 3 === 0 ? '#EF9651' : '#000000'),
+                boxShadow: '8px 8px 0 rgba(0,0,0,0.55)',
+                padding: '28px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14,
+              }}>
+                {/* key SVG icon - ownership symbol */}
+                <svg width="46" height="46" viewBox="0 0 46 46" style={{ transform: `rotate(${Math.sin(frame * 0.05 + i) * 8}deg)` }}>
+                  <circle cx="16" cy="16" r="10" fill="none"
+                    stroke={i % 3 === 0 ? '#F0BB78' : '#2C5940'} strokeWidth="5" />
+                  <path d="M23 23 L40 40 M33 33 L40 26" fill="none"
+                    stroke={i % 3 === 0 ? '#F0BB78' : '#2C5940'} strokeWidth="5" strokeLinecap="round" />
+                </svg>
+                <span style={{
+                  fontFamily: "'Noto Sans Devanagari', 'Inter', sans-serif", fontWeight: 800,
+                  fontSize: 33, color: i % 3 === 0 ? '#F4F2F2' : '#000000', textAlign: 'center',
+                }}>{a}</span>
+              </div>
+            );
+          })}
         </div>
-      </div>
 
-      <div style={{position: 'absolute', inset: 0, boxShadow: 'inset 0 0 220px rgba(0,0,0,0.42)', pointerEvents: 'none'}} />
-      <div style={{position: 'absolute', bottom: 30, right: 45, fontFamily: 'Inter, sans-serif', fontSize: 22, fontWeight: 600, color: '#F4F2F2', opacity: interpolate(frame, [0, durationInFrames], [0.48, 0.3])}}>ProBuffet HQ</div>
+        {/* Consumer -> Owner arrow */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 34, marginTop: 60, opacity: arrowIn }}>
+          <span style={{
+            fontFamily: "'Noto Sans Devanagari', sans-serif", fontWeight: 800, fontSize: 52,
+            color: '#F4F2F2', opacity: 0.6, textDecoration: 'line-through',
+          }}>उपभोक्ता</span>
+          <svg width="150" height="50" viewBox="0 0 150 50">
+            <line x1="5" y1="25" x2={interpolate(arrowIn, [0, 1], [5, 115])} y2="25"
+              stroke="#EF9651" strokeWidth="10" strokeLinecap="round" />
+            <path d="M110 8 L145 25 L110 42 Z" fill="#EF9651" opacity={arrowIn} />
+          </svg>
+          <span style={{
+            fontFamily: "'Yantra One', 'Noto Sans Devanagari', sans-serif", fontSize: 66,
+            color: '#F0BB78', textShadow: '4px 4px 0 #000000',
+            transform: `scale(${1 + Math.sin(frame * 0.07) * 0.03})`, display: 'inline-block',
+          }}>मालिक</span>
+        </div>
+
+        <div style={{
+          opacity: questionIn, transform: `translateY(${(1 - questionIn) * 30}px)`,
+          marginTop: 35, fontFamily: "'Noto Sans Devanagari', sans-serif", fontWeight: 700,
+          fontSize: 38, color: '#F4F2F2',
+        }}>
+          सवाल ₹500 या ₹5 लाख का नहीं — पहले कदम का है
+        </div>
+      </AbsoluteFill>
+
+      {/* Vignette overlay */}
+      <AbsoluteFill style={{ background: 'radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.4) 100%)', pointerEvents: 'none' }} />
+
+      {/* Watermark */}
+      <div style={{
+        position: 'absolute', bottom: 30, right: 45,
+        fontFamily: 'Inter, sans-serif', fontSize: 22, fontWeight: 600,
+        color: '#9E9E9E', opacity: 0.3,
+      }}>ProBuffet HQ</div>
     </AbsoluteFill>
   );
 };
 
-export default Scene09PhoneVsAlgo;
+export default Scene07OwnershipGrid;
 ```
 
 ```tsx
 import React from 'react';
-import {useCurrentFrame, useVideoConfig, interpolate, Easing, spring, AbsoluteFill} from 'remotion';
+
+import { useCurrentFrame, useVideoConfig, interpolate, Easing, spring, AbsoluteFill } from 'remotion';
 
 export const compositionConfig = {
-  id: 'Scene10WinnableGame',
+  id: 'Scene08SebiSurvey',
   durationInSeconds: 30,
   fps: 30,
   width: 1920,
@@ -955,76 +1179,428 @@ const seededRandom = (seed: number): number => {
   return x - Math.floor(x);
 };
 
-const Scene10WinnableGame: React.FC = () => {
+const Scene08SebiSurvey: React.FC = () => {
   const frame = useCurrentFrame();
-  const {fps, durationInFrames} = useVideoConfig();
+  const { fps, durationInFrames } = useVideoConfig();
 
-  const sp = (delay: number, config?: any) =>
-    spring({frame: Math.max(0, frame - delay), fps, config: {damping: 12, mass: 0.42, stiffness: 120, ...config}});
+  const sp = (delay: number, config?: object) =>
+    spring({ frame: Math.max(0, frame - delay), fps, config: { damping: 12, mass: 0.4, stiffness: 120, ...config } });
 
-  const exitOp = interpolate(frame, [durationInFrames - 15, durationInFrames], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const camScale = interpolate(frame, [0, durationInFrames], [1.01, 1.08], {easing: Easing.out(Easing.cubic), extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const signWobble = Math.sin(frame * 0.05) * 3;
+  const exitOp = interpolate(frame, [durationInFrames - 15, durationInFrames], [1, 0], {
+    extrapolateLeft: 'clamp', extrapolateRight: 'clamp',
+  });
+
+  const camZoom = interpolate(frame, [0, durationInFrames], [1.04, 1.1], { easing: Easing.inOut(Easing.ease) });
+
+  const badgeIn = sp(15);
+  // Animated counters
+  const count1 = interpolate(frame, [140, 260], [0, 9.5], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) });
+  const count2 = interpolate(frame, [300, 420], [0, 8.5], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic) });
+  const num1In = sp(140);
+  const num2In = sp(300);
+  const stuckIn = sp(560, { damping: 9 });
 
   return (
-    <AbsoluteFill style={{backgroundColor: '#853953', overflow: 'hidden', opacity: exitOp, color: '#F4F2F2', fontFamily: 'Inter, Poppins, sans-serif'}}>
-      {/* Gradient + Shape Layers + Texture + Particles + Content + Character + Vignette + Watermark */}
-      <div style={{position: 'absolute', inset: -120, background: 'radial-gradient(circle at 16% 18%, rgba(244,242,242,0.18), transparent 24%), radial-gradient(circle at 82% 24%, rgba(216,151,177,0.28), transparent 28%), linear-gradient(138deg, #853953 0%, #5d2038 55%, #a85273 100%)'}} />
-      <div style={{position: 'absolute', inset: 0, backgroundImage: 'linear-gradient(90deg, rgba(244,242,242,0.04) 1px, transparent 1px), linear-gradient(rgba(244,242,242,0.04) 1px, transparent 1px)', backgroundSize: '66px 66px', opacity: 0.18}} />
-      {Array.from({length: 22}).map((_, i) => (
-        <div key={i} style={{position: 'absolute', left: `${seededRandom(i + 12) * 100}%`, top: `${seededRandom(i + 160) * 100}%`, width: 4 + seededRandom(i + 310) * 8, height: 4 + seededRandom(i + 310) * 8, borderRadius: '50%', background: i % 2 ? '#F4F2F2' : '#D897B1', opacity: 0.14, transform: `translateY(${Math.sin(frame * 0.03 + i) * 20}px)`}} />
+    <AbsoluteFill style={{ backgroundColor: '#3F7D58', overflow: 'hidden', opacity: exitOp }}>
+      {/* Gradient + Shape Layers + Texture + Particles + Content + Vignette + Watermark */}
+
+      {/* Dynamic gradient background */}
+      <AbsoluteFill style={{ background: 'linear-gradient(120deg, #24503A 0%, #3F7D58 60%, #4A8E66 100%)' }} />
+
+      {/* Punk collage: house outline pattern (survey households) */}
+      <svg width="1920" height="1080" style={{ position: 'absolute', opacity: 0.05 }}>
+        {Array.from({ length: 24 }).map((_, i) => {
+          const hx = (i % 8) * 250 + 60;
+          const hy = Math.floor(i / 8) * 360 + 70 + Math.sin(frame * 0.02 + i) * 6;
+          return (
+            <g key={i} transform={`translate(${hx}, ${hy})`}>
+              <path d="M0 40 L45 0 L90 40 V95 H0 Z" fill="none" stroke="#F4F2F2" strokeWidth="4" />
+            </g>
+          );
+        })}
+      </svg>
+
+      {/* Floating particles */}
+      {Array.from({ length: 10 }).map((_, i) => (
+        <div key={i} style={{
+          position: 'absolute',
+          left: (seededRandom(i + 12) * 1920 + frame * 0.25) % 1920,
+          top: seededRandom(i + 32) * 1080,
+          width: 6, height: 6, backgroundColor: '#EF9651', opacity: 0.14,
+          transform: 'rotate(45deg)',
+        }} />
       ))}
 
-      <div style={{position: 'absolute', inset: 0, transform: `scale(${camScale})`}}>
-        <div style={{position: 'absolute', top: 82, left: 86, background: '#F4F2F2', color: '#000', padding: '14px 24px', fontSize: 30, fontWeight: 900, letterSpacing: 1.5, transform: `rotate(-3deg) scale(${sp(0)})`}}>WHAT SHOULD SMALL INVESTOR DO?</div>
-
-        <div style={{position: 'absolute', left: 84, top: 190, width: 760, height: 710, background: '#000', border: '4px solid #F4F2F2', boxShadow: '0 34px 96px rgba(0,0,0,0.34)', transform: `scale(${sp(14)})`}}>
-          <div style={{position: 'absolute', left: 120, top: 140, width: 24, height: 360, background: '#F4F2F2'}} />
-          <div style={{position: 'absolute', left: 84, top: 146, width: 240, height: 62, background: '#F4F2F2', color: '#000', border: '3px solid #000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 30, fontWeight: 900, transform: `rotate(${-18 + signWobble}deg)`}}>
-            SPECULATION
-          </div>
-          <div style={{position: 'absolute', left: 84, top: 360, width: 280, height: 62, background: '#D897B1', color: '#000', border: '3px solid #000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 30, fontWeight: 900, transform: `rotate(${12 + signWobble}deg)`}}>
-            WINNABLE GAME
-          </div>
-          <div style={{position: 'absolute', right: 58, top: 116, width: 290, height: 190, background: '#F4F2F2', color: '#000', border: '4px solid #000', padding: 20, transform: 'rotate(-2deg)'}}>
-            <div style={{fontSize: 24, letterSpacing: 2, fontWeight: 900}}>BAD GAME</div>
-            <div style={{fontFamily: 'Yantra One, Noto Sans Devanagari, sans-serif', fontSize: 54, lineHeight: 0.94, fontWeight: 900, marginTop: 10}}>दूसरों के नियम</div>
-          </div>
-          <div style={{position: 'absolute', right: 58, bottom: 96, width: 290, height: 190, background: '#F0C9D8', color: '#000', border: '4px solid #000', padding: 20, transform: 'rotate(2deg)'}}>
-            <div style={{fontSize: 24, letterSpacing: 2, fontWeight: 900}}>GOOD GAME</div>
-            <div style={{fontFamily: 'Yantra One, Noto Sans Devanagari, sans-serif', fontSize: 54, lineHeight: 0.94, fontWeight: 900, marginTop: 10}}>जो तुम जीत सकते हो</div>
-          </div>
+      {/* Main content */}
+      <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center', transform: `scale(${camZoom})` }}>
+        {/* Survey badge */}
+        <div style={{
+          opacity: badgeIn, transform: `scale(${badgeIn}) rotate(-1.5deg)`,
+          backgroundColor: '#000000', border: '3px solid #F0BB78', padding: '14px 44px',
+        }}>
+          <span style={{ fontFamily: 'Inter, sans-serif', fontWeight: 800, fontSize: 38, color: '#F0BB78', letterSpacing: 2 }}>
+            SEBI INVESTOR SURVEY 2025
+          </span>
         </div>
 
-        <div style={{position: 'absolute', right: 80, top: 170, width: 980, height: 740, transform: `scale(${sp(28)})`}}>
-          <div style={{position: 'absolute', top: 18, left: 24, background: '#000', color: '#F4F2F2', border: '3px solid #F4F2F2', padding: '10px 18px', fontSize: 24, fontWeight: 900}}>NEXT: MATH TRUTHS</div>
-          {[
-            {title: 'LOSS ASYMMETRY', sub: '50% down = 100% up needed', x: 0, y: 96, rot: -2, bg: '#F4F2F2', fg: '#000'},
-            {title: 'TIME HORIZON', sub: 'waiting power matters', x: 500, y: 164, rot: 2, bg: '#000', fg: '#F4F2F2'},
-            {title: 'INFO GAP', sub: 'data arrives late to retail', x: 180, y: 396, rot: -1, bg: '#F0C9D8', fg: '#000'},
-          ].map((c, i) => (
-            <div key={c.title} style={{position: 'absolute', left: c.x, top: c.y, width: 420, height: 190, background: c.bg, color: c.fg, border: `4px solid ${c.fg === '#000' ? '#000' : '#F4F2F2'}`, boxShadow: '16px 16px 0 rgba(0,0,0,0.25)', padding: 22, transform: `rotate(${c.rot}deg) scale(${sp(40 + i * 10)})`}}>
-              <div style={{fontSize: 20, letterSpacing: 2, fontWeight: 900}}>{c.title}</div>
-              <div style={{fontFamily: 'Yantra One, Noto Sans Devanagari, sans-serif', fontSize: 46, lineHeight: 0.96, fontWeight: 900, marginTop: 12}}>{c.sub}</div>
+        <div style={{
+          opacity: sp(60), fontFamily: "'Noto Sans Devanagari', sans-serif", fontWeight: 700,
+          fontSize: 42, color: '#F4F2F2', marginTop: 26,
+        }}>
+          90,000+ भारतीय घरों की पड़ताल
+        </div>
+
+        {/* Two giant stat cards */}
+        <div style={{ display: 'flex', gap: 70, marginTop: 60 }}>
+          <div style={{
+            opacity: num1In, transform: `scale(${num1In}) rotate(-2deg)`,
+            backgroundColor: '#F4F2F2', border: '4px solid #000000',
+            boxShadow: '14px 14px 0 #000000', padding: '40px 70px', textAlign: 'center',
+          }}>
+            <div style={{ fontFamily: 'Inter, sans-serif', fontWeight: 900, fontSize: 170, color: '#000000', lineHeight: 1 }}>
+              {count1.toFixed(1)}<span style={{ fontSize: 90, color: '#EF9651' }}>%</span>
             </div>
-          ))}
-          <svg width="980" height="740" style={{position: 'absolute', inset: 0}}>
-            <path d="M220 288 C300 318, 380 330, 500 292" stroke="#F4F2F2" strokeWidth="8" fill="none" strokeDasharray="14 14" />
-            <path d="M670 356 C620 432, 560 486, 470 530" stroke="#F4F2F2" strokeWidth="8" fill="none" strokeDasharray="14 14" />
-          </svg>
-          <div style={{position: 'absolute', right: 20, bottom: 18, width: 340, height: 140, background: '#000', color: '#F4F2F2', border: '3px solid #F4F2F2', padding: 18, transform: 'rotate(2deg)'}}>
-            <div style={{fontSize: 20, letterSpacing: 2, fontWeight: 900}}>NO ONE TEACHES THIS</div>
-            <div style={{fontSize: 40, fontWeight: 900, marginTop: 10}}>गणितीय सच्चाइयाँ</div>
+            <div style={{ fontFamily: "'Noto Sans Devanagari', sans-serif", fontWeight: 800, fontSize: 38, color: '#2C5940', marginTop: 16 }}>
+              निवेशक घर
+            </div>
+          </div>
+
+          <div style={{
+            opacity: num2In, transform: `scale(${num2In}) rotate(2deg)`,
+            backgroundColor: '#000000', border: '4px solid #EF9651',
+            boxShadow: '14px 14px 0 rgba(0,0,0,0.4)', padding: '40px 70px', textAlign: 'center',
+          }}>
+            <div style={{ fontFamily: 'Inter, sans-serif', fontWeight: 900, fontSize: 170, color: '#F4F2F2', lineHeight: 1 }}>
+              {count2.toFixed(1)}<span style={{ fontSize: 90, color: '#F0BB78' }}>%</span>
+            </div>
+            <div style={{ fontFamily: "'Noto Sans Devanagari', sans-serif", fontWeight: 800, fontSize: 38, color: '#F0BB78', marginTop: 16 }}>
+              डीमैट वाले घर
+            </div>
           </div>
         </div>
-      </div>
 
-      <div style={{position: 'absolute', inset: 0, boxShadow: 'inset 0 0 220px rgba(0,0,0,0.42)', pointerEvents: 'none'}} />
-      <div style={{position: 'absolute', bottom: 30, right: 45, fontFamily: 'Inter, sans-serif', fontSize: 22, fontWeight: 600, color: '#F4F2F2', opacity: interpolate(frame, [0, durationInFrames], [0.48, 0.3])}}>ProBuffet HQ</div>
+        {/* Stuck-between strip */}
+        <div style={{
+          opacity: stuckIn, transform: `translateY(${(1 - stuckIn) * 50}px) rotate(-1deg)`,
+          marginTop: 65, backgroundColor: '#EF9651', border: '4px solid #000000',
+          boxShadow: '10px 10px 0 #000000', padding: '18px 55px',
+        }}>
+          <span style={{ fontFamily: "'Yantra One', 'Noto Sans Devanagari', sans-serif", fontSize: 52, color: '#000000' }}>
+            बाकी भारत — कमाने और खर्च के बीच फंसा
+          </span>
+        </div>
+      </AbsoluteFill>
+
+      {/* Vignette overlay */}
+      <AbsoluteFill style={{ background: 'radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.42) 100%)', pointerEvents: 'none' }} />
+
+      {/* Watermark */}
+      <div style={{
+        position: 'absolute', bottom: 30, right: 45,
+        fontFamily: 'Inter, sans-serif', fontSize: 22, fontWeight: 600,
+        color: '#9E9E9E', opacity: 0.3,
+      }}>ProBuffet HQ</div>
     </AbsoluteFill>
   );
 };
 
-export default Scene10WinnableGame;
+export default Scene08SebiSurvey;
+```
+
+```tsx
+import React from 'react';
+
+import { useCurrentFrame, useVideoConfig, interpolate, Easing, spring, AbsoluteFill } from 'remotion';
+
+export const compositionConfig = {
+  id: 'Scene09DirectionNotInflation',
+  durationInSeconds: 30,
+  fps: 30,
+  width: 1920,
+  height: 1080,
+};
+
+const seededRandom = (seed: number): number => {
+  const x = Math.sin(seed * 9999) * 10000;
+  return x - Math.floor(x);
+};
+
+const Scene09DirectionNotInflation: React.FC = () => {
+  const frame = useCurrentFrame();
+  const { fps, durationInFrames } = useVideoConfig();
+
+  const sp = (delay: number, config?: object) =>
+    spring({ frame: Math.max(0, frame - delay), fps, config: { damping: 12, mass: 0.4, stiffness: 120, ...config } });
+
+  const exitOp = interpolate(frame, [durationInFrames - 15, durationInFrames], [1, 0], {
+    extrapolateLeft: 'clamp', extrapolateRight: 'clamp',
+  });
+
+  const camZoom = interpolate(frame, [0, durationInFrames], [1, 1.08], { easing: Easing.inOut(Easing.ease) });
+
+  const headIn = sp(10);
+  const compassIn = sp(130, { damping: 10 });
+  // Compass needle: wanders then locks onto direction
+  const needleAngle = frame < 300
+    ? Math.sin(frame * 0.09) * 60
+    : interpolate(sp(300, { damping: 8, stiffness: 90 }), [0, 1], [Math.sin(300 * 0.09) * 60, 42]);
+  const flipIn = sp(480, { damping: 9 });
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: '#3F7D58', overflow: 'hidden', opacity: exitOp }}>
+      {/* Gradient + Shape Layers + Texture + Particles + Content + Vignette + Watermark */}
+
+      {/* Dynamic gradient background */}
+      <AbsoluteFill style={{ background: 'radial-gradient(circle at 25% 75%, #4A8E66 0%, #3F7D58 50%, #24503A 100%)' }} />
+
+      {/* Punk collage: upward grunge arrows scattered */}
+      <svg width="1920" height="1080" style={{ position: 'absolute', opacity: 0.06 }}>
+        {Array.from({ length: 6 }).map((_, i) => (
+          <g key={i} transform={`translate(${seededRandom(i + 2) * 1800}, ${seededRandom(i + 22) * 950}) rotate(${(seededRandom(i) - 0.5) * 40})`}>
+            <path d="M20 90 L20 20 M0 40 L20 12 L40 40" stroke="#000000" strokeWidth="14" fill="none" />
+          </g>
+        ))}
+      </svg>
+
+      {/* Motion texture: rising price tags */}
+      {['दूध', 'सब्ज़ी', 'किराया', 'फीस'].map((t, i) => (
+        <div key={t} style={{
+          position: 'absolute',
+          left: 130 + i * 460,
+          top: 1080 - ((frame * (0.9 + i * 0.2) + i * 200) % 1300),
+          fontFamily: "'Noto Sans Devanagari', sans-serif", fontWeight: 800,
+          fontSize: 36, color: '#000000', opacity: 0.12,
+          transform: `rotate(${(seededRandom(i) - 0.5) * 20}deg)`,
+        }}>{t} ↑</div>
+      ))}
+
+      {/* Main content */}
+      <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center', transform: `scale(${camZoom})` }}>
+        <div style={{
+          opacity: headIn, transform: `translateY(${(1 - headIn) * -55}px)`,
+          fontFamily: "'Yantra One', 'Noto Sans Devanagari', sans-serif",
+          fontSize: 94, color: '#F4F2F2', textAlign: 'center', lineHeight: 1.1,
+          textShadow: '5px 5px 0 #000000',
+        }}>
+          समस्या <span style={{ color: '#F0BB78', textDecoration: 'line-through', textDecorationColor: '#B33A1F' }}>महंगाई</span> नहीं —<br />
+          <span style={{ color: '#EF9651', fontSize: 128 }}>दिशा है</span>
+        </div>
+
+        {/* Compass SVG with needle micro-animation */}
+        <div style={{ opacity: compassIn, transform: `scale(${compassIn})`, marginTop: 50 }}>
+          <svg width="340" height="340" viewBox="0 0 340 340">
+            <circle cx="170" cy="170" r="150" fill="#F4F2F2" stroke="#000000" strokeWidth="8" />
+            <circle cx="170" cy="170" r="120" fill="none" stroke="#2C5940" strokeWidth="3" strokeDasharray="6 10" />
+            {/* tick marks */}
+            {Array.from({ length: 12 }).map((_, i) => {
+              const a = (i * 30 * Math.PI) / 180;
+              return (
+                <line key={i}
+                  x1={170 + Math.cos(a) * 138} y1={170 + Math.sin(a) * 138}
+                  x2={170 + Math.cos(a) * 122} y2={170 + Math.sin(a) * 122}
+                  stroke="#000000" strokeWidth="5" />
+              );
+            })}
+            {/* needle */}
+            <g transform={`rotate(${needleAngle} 170 170)`}>
+              <path d="M170 60 L188 170 L170 200 L152 170 Z" fill="#EF9651" stroke="#000000" strokeWidth="4" />
+              <circle cx="170" cy="170" r="16" fill="#000000" />
+            </g>
+            {/* target label */}
+            <text x="268" y="80" fontFamily="'Noto Sans Devanagari', sans-serif" fontWeight="800" fontSize="30" fill="#F0BB78"
+              opacity={frame > 320 ? 1 : 0}
+              transform={`scale(${frame > 320 ? 1 + Math.sin(frame * 0.08) * 0.04 : 1})`}>संपत्ति</text>
+          </svg>
+        </div>
+
+        {/* Flip strip: inflation turned into ally */}
+        <div style={{
+          opacity: flipIn, transform: `rotate(1deg) scale(${flipIn})`,
+          marginTop: 45, backgroundColor: '#000000', border: '4px solid #EF9651',
+          boxShadow: '10px 10px 0 rgba(0,0,0,0.4)', padding: '22px 55px',
+        }}>
+          <span style={{ fontFamily: "'Noto Sans Devanagari', sans-serif", fontWeight: 800, fontSize: 40, color: '#F4F2F2' }}>
+            हर महीने संपत्ति खरीदो — महंगाई <span style={{ color: '#F0BB78' }}>आपके पक्ष में</span> मुड़ जाती है
+          </span>
+        </div>
+      </AbsoluteFill>
+
+      {/* Vignette overlay */}
+      <AbsoluteFill style={{ background: 'radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.42) 100%)', pointerEvents: 'none' }} />
+
+      {/* Watermark */}
+      <div style={{
+        position: 'absolute', bottom: 30, right: 45,
+        fontFamily: 'Inter, sans-serif', fontSize: 22, fontWeight: 600,
+        color: '#9E9E9E', opacity: 0.3,
+      }}>ProBuffet HQ</div>
+    </AbsoluteFill>
+  );
+};
+
+export default Scene09DirectionNotInflation;
+```
+
+```tsx
+import React from 'react';
+
+import { useCurrentFrame, useVideoConfig, interpolate, Easing, spring, AbsoluteFill } from 'remotion';
+
+export const compositionConfig = {
+  id: 'Scene10RailwayYard',
+  durationInSeconds: 30,
+  fps: 30,
+  width: 1920,
+  height: 1080,
+};
+
+const seededRandom = (seed: number): number => {
+  const x = Math.sin(seed * 9999) * 10000;
+  return x - Math.floor(x);
+};
+
+const Scene10RailwayYard: React.FC = () => {
+  const frame = useCurrentFrame();
+  const { fps, durationInFrames } = useVideoConfig();
+
+  const sp = (delay: number, config?: object) =>
+    spring({ frame: Math.max(0, frame - delay), fps, config: { damping: 12, mass: 0.4, stiffness: 120, ...config } });
+
+  const exitOp = interpolate(frame, [durationInFrames - 15, durationInFrames], [1, 0], {
+    extrapolateLeft: 'clamp', extrapolateRight: 'clamp',
+  });
+
+  const camZoom = interpolate(frame, [0, durationInFrames], [1.07, 1], { easing: Easing.inOut(Easing.ease) });
+
+  const buffettIn = sp(15);
+  const stationIn = sp(160);
+  const yardIn = sp(320, { damping: 10 });
+  const tracks = [
+    { label: 'जीवन', color: '#F4F2F2', y: 0 },
+    { label: 'सुरक्षा', color: '#F0BB78', y: 1 },
+    { label: 'संपत्ति', color: '#EF9651', y: 2 },
+  ];
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: '#3F7D58', overflow: 'hidden', opacity: exitOp }}>
+      {/* Gradient + Shape Layers + Texture + Particles + Content + Vignette + Watermark */}
+
+      {/* Dynamic gradient background */}
+      <AbsoluteFill style={{ background: 'linear-gradient(200deg, #4A8E66 0%, #3F7D58 45%, #24503A 100%)' }} />
+
+      {/* Punk collage: ticket-stub strip */}
+      <div style={{
+        position: 'absolute', right: -60, top: 200, width: 420, height: 170,
+        backgroundColor: '#F0BB78', opacity: 0.1, transform: 'rotate(8deg)',
+        clipPath: 'polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 82%, 5% 82%, 5% 66%, 0 66%, 0 50%, 5% 50%, 5% 34%, 0 34%, 0 18%, 5% 18%)',
+      }} />
+
+      {/* Motion texture: sleeper lines (railway) */}
+      <AbsoluteFill style={{
+        backgroundImage: 'repeating-linear-gradient(0deg, transparent 0px, transparent 100px, #000000 100px, #000000 104px)',
+        opacity: 0.05,
+        transform: `translateY(${(frame * 0.4) % 104}px)`,
+      }} />
+
+      {/* Floating particles */}
+      {Array.from({ length: 10 }).map((_, i) => (
+        <div key={i} style={{
+          position: 'absolute',
+          left: (seededRandom(i + 14) * 1920 + frame * 0.5) % 1920,
+          top: seededRandom(i + 44) * 1080,
+          width: 5, height: 5, backgroundColor: '#F4F2F2', opacity: 0.14, borderRadius: '50%',
+        }} />
+      ))}
+
+      {/* Main content */}
+      <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center', transform: `scale(${camZoom})` }}>
+        {/* Buffett principle card */}
+        <div style={{
+          opacity: buffettIn, transform: `translateY(${(1 - buffettIn) * -60}px) rotate(-1deg)`,
+          backgroundColor: '#000000', border: '3px solid #F0BB78', padding: '16px 48px',
+        }}>
+          <span style={{ fontFamily: "'Noto Sans Devanagari', sans-serif", fontWeight: 800, fontSize: 38, color: '#F0BB78' }}>
+            Warren Buffett का तरीका — बढ़ती कमाई वाले व्यवसाय खरीदो
+          </span>
+        </div>
+
+        {/* Station (crossed) vs Yard headline */}
+        <div style={{
+          opacity: stationIn, transform: `scale(${stationIn})`,
+          fontFamily: "'Yantra One', 'Noto Sans Devanagari', sans-serif",
+          fontSize: 88, color: '#F4F2F2', textAlign: 'center', marginTop: 45,
+          textShadow: '5px 5px 0 #000000', lineHeight: 1.15,
+        }}>
+          बैंक खाता <span style={{ color: '#B33A1F', textDecoration: 'line-through' }}>स्टेशन</span> नहीं —{' '}
+          <span style={{ color: '#EF9651' }}>रेलवे यार्ड</span> बनाओ
+        </div>
+
+        {/* Railway yard diagram: money box routed onto 3 tracks */}
+        <div style={{ opacity: yardIn, transform: `scale(${yardIn})`, marginTop: 50 }}>
+          <svg width="1300" height="330" viewBox="0 0 1300 330">
+            {/* incoming main track */}
+            <line x1="40" y1="165" x2="380" y2="165" stroke="#F4F2F2" strokeWidth="8" />
+            <line x1="40" y1="165" x2="380" y2="165" stroke="#000000" strokeWidth="8" strokeDasharray="26 26"
+              strokeDashoffset={-frame * 1.6} />
+            {/* junction node */}
+            <circle cx="400" cy="165" r="22" fill="#EF9651" stroke="#000000" strokeWidth="5"
+              transform={`scale(${1 + Math.sin(frame * 0.08) * 0.08})`} style={{ transformOrigin: '400px 165px' }} />
+            {/* three branch tracks */}
+            {tracks.map((t, i) => {
+              const ty = 60 + i * 105;
+              const branchIn = sp(380 + i * 30);
+              return (
+                <g key={t.label} opacity={branchIn}>
+                  <path d={`M 420 165 C 560 165, 560 ${ty} , 700 ${ty} L 1080 ${ty}`}
+                    fill="none" stroke={t.color} strokeWidth="7" />
+                  <path d={`M 420 165 C 560 165, 560 ${ty} , 700 ${ty} L 1080 ${ty}`}
+                    fill="none" stroke="#000000" strokeWidth="7" strokeDasharray="22 22"
+                    strokeDashoffset={-frame * 1.3} opacity="0.5" />
+                  {/* wagon (डिब्बा) moving along the straight part */}
+                  <g transform={`translate(${700 + ((frame * 2.2 + i * 130) % 380)}, ${ty - 26})`}>
+                    <rect width="72" height="40" rx="6" fill={t.color} stroke="#000000" strokeWidth="4" />
+                    <circle cx="18" cy="44" r="9" fill="#000000" />
+                    <circle cx="54" cy="44" r="9" fill="#000000" />
+                    <text x="36" y="27" textAnchor="middle" fontFamily="Inter" fontWeight="900" fontSize="24" fill="#000000">₹</text>
+                  </g>
+                  {/* track label */}
+                  <text x="1120" y={ty + 12} fontFamily="'Noto Sans Devanagari', sans-serif" fontWeight="800"
+                    fontSize="40" fill={t.color}>{t.label}</text>
+                </g>
+              );
+            })}
+            {/* incoming money label */}
+            <text x="40" y="130" fontFamily="'Noto Sans Devanagari', sans-serif" fontWeight="800" fontSize="34" fill="#F4F2F2">
+              कमाई
+            </text>
+          </svg>
+        </div>
+
+        {/* Closing strip */}
+        <div style={{
+          opacity: sp(640), transform: `rotate(-1deg) scale(${sp(640)})`,
+          marginTop: 25, backgroundColor: '#EF9651', border: '4px solid #000000',
+          boxShadow: '10px 10px 0 #000000', padding: '16px 50px',
+        }}>
+          <span style={{ fontFamily: "'Noto Sans Devanagari', sans-serif", fontWeight: 800, fontSize: 38, color: '#000000' }}>
+            पैसा आए — तो सही डिब्बे में, सही दिशा में
+          </span>
+        </div>
+      </AbsoluteFill>
+
+      {/* Vignette overlay */}
+      <AbsoluteFill style={{ background: 'radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.42) 100%)', pointerEvents: 'none' }} />
+
+      {/* Watermark */}
+      <div style={{
+        position: 'absolute', bottom: 30, right: 45,
+        fontFamily: 'Inter, sans-serif', fontSize: 22, fontWeight: 600,
+        color: '#9E9E9E', opacity: 0.3,
+      }}>ProBuffet HQ</div>
+    </AbsoluteFill>
+  );
+};
+
+export default Scene10RailwayYard;
 ```
 
